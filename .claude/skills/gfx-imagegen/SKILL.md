@@ -41,7 +41,7 @@ It first checks that `GFX_REMOTE_DIR` exists remotely (refuses otherwise), refus
 `<id>.png` exists there or here (suggesting a free id such as `<id>b`; `GEN_FORCE=1` overrides), waits
 for a free slot, checks free space, then copies the prompt and refs to
 `build/review/$GEN_DIR/<group>/` on the gfx machine and runs
-`codex exec -C <base> -s workspace-write --json -o <id>-last.txt -i <ref>… "<wrapper>" < prompt`.
+`codex exec --skip-git-repo-check -C <base> -s workspace-write --json -o <id>-last.txt -i <ref>… "<wrapper>" < prompt`.
 Back come `<id>.jsonl` and `<id>-last.txt`; the local `<id>.png` is fetched by its exec id from
 `~/.codex/generated_images/*/exec-<uuid>.png` and sha-checked (a `WARN` if the remote `<id>.png`
 differs; falls back to the remote `<id>.png` with a `WARN` only if no exec image is found). The last

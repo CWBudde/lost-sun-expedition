@@ -163,7 +163,7 @@ for r in "$@"; do
   imgs="$imgs -i $rel/$b"
 done
 msg="Use the imagegen skill with the built-in image_gen tool. Generate exactly one image from the prompt in the stdin block, with the attached images as references as the prompt describes. Copy the generated PNG unchanged to $rel/$id.png. Do not create, edit or delete any other file, do not run other commands, do not commit."
-rsh "cd $remote && $codex exec -C $remote -s workspace-write --json -o $rel/$id-last.txt $imgs \"$msg\" < $rel/$id-prompt.txt > $rel/$id.jsonl 2>&1" </dev/null || true
+rsh "cd $remote && $codex exec --skip-git-repo-check -C $remote -s workspace-write --json -o $rel/$id-last.txt $imgs \"$msg\" < $rel/$id-prompt.txt > $rel/$id.jsonl 2>&1" </dev/null || true
 rcp "$host:$sremote/$rel/$id.jsonl" "$local/" 2>/dev/null || true
 rcp "$host:$sremote/$rel/$id-last.txt" "$local/" 2>/dev/null || true
 
