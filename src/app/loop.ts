@@ -1,7 +1,7 @@
 import { DT } from '../core/units';
 
 /** Never simulate more than this many steps per frame: after a stall the game slows down instead. */
-const MAX_STEPS = 60;
+const MAX_STEPS = 200;
 
 export interface LoopHooks {
   /** Advance the simulation by one fixed step; `first` is true for the first step of a frame. */

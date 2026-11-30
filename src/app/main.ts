@@ -3,6 +3,7 @@ import type { ActionEvent } from '../core/events';
 import { createOverlay, createTuner, type Overlay } from '../debug';
 import { combineInputs, createGamepadInput, createKeyboardInput, createTouchInput } from '../input';
 import { addHighScore, loadHighScores, type ScoreEntry } from '../persist/highscores';
+import { createRenderer } from '../render';
 import { ALL_MODES, createRules, DEFAULT_HIGH_SCORES } from '../rules';
 import { createGame, type Game } from '../sim/game';
 import { expedition } from '../table/tables/expedition';
@@ -26,22 +27,13 @@ const seed = Number(query.get('seed') ?? Date.now() % 100000) || 1;
 let scores: ScoreEntry[] = loadHighScores() ?? [...DEFAULT_HIGH_SCORES];
 const game = createGame(def, createRules({ seed, highScores: scores, modes: ALL_MODES }));
 
-// Display: a DOM canvas pinned to the top until the 3D backbox takes it over.
+// Display: a DOM canvas pinned to the top; the 3D backbox shows the same canvas as a texture.
 const dmd = new DmdDirector();
 const dmdView = createDmdCanvas(4);
-Object.assign(dmdView.canvas.style, {
-  position: 'absolute',
-  top: '0',
-  left: '50%',
-  transform: 'translateX(-50%)',
-  width: 'min(100vw, 512px)',
-  zIndex: '2',
-  imageRendering: 'pixelated',
-});
-root.appendChild(dmdView.canvas);
+// The canvas itself stays off-screen; it only feeds the backbox texture.
 
 const stage = document.createElement('div');
-Object.assign(stage.style, { position: 'absolute', inset: '0', top: 'min(25vw, 128px)' });
+Object.assign(stage.style, { position: 'absolute', inset: '0' });
 root.appendChild(stage);
 
 const input = combineInputs(
@@ -57,6 +49,11 @@ const unlock = (): void => void audio.unlock();
 window.addEventListener('pointerdown', unlock);
 window.addEventListener('keydown', unlock);
 
+const debug = query.has('debug');
+const q = query.get('q');
+const renderer = createRenderer(stage, def, q === 'low' || q === 'high' ? { quality: q } : {});
+renderer.setDmdCanvas(dmdView.canvas);
+
 let overlay: Overlay | null = null;
 const loop = startLoop({
   step(first) {
@@ -69,6 +66,8 @@ const loop = startLoop({
       if (fx.type === 'dmd') dmd.handle(fx, now);
       else if (fx.type === 'sound') audio.play(fx.cue, { x: fx.x, gain: fx.gain });
       else if (fx.type === 'music') audio.music(fx.track, fx.fadeMs);
+      else if (fx.type === 'flasher') renderer.flash(fx.id, fx.ms);
+      else if (fx.type === 'shake') renderer.shake(fx.amount);
       else if (fx.type === 'hiscore') scores = addHighScore(scores, { name: fx.name, score: fx.score });
     }
     paintDmd(dmdView.ctx, dmd.render(game.view(), now), 4);
@@ -77,20 +76,26 @@ const loop = startLoop({
     for (const id of rolling) if (!snap.balls.some((b) => b.id === id)) audio.setRoll(id, 0, 257);
     rolling = snap.balls.map((b) => b.id);
     audio.update(now);
+    renderer.render(snap, game.view(), now);
     overlay?.draw(snap, out.phys, now);
     if (window.__pinball) window.__pinball.frames++;
   },
 });
 
-overlay = createOverlay(stage, def, {
-  spawnBall: (x, y, vx, vy) => {
-    game.world.addBall(x, y, vx, vy);
-  },
-  setPaused: (p) => loop.setPaused(p),
-  stepOnce: () => loop.stepOnce(),
+if (debug) {
+  overlay = createOverlay(stage, def, {
+    spawnBall: (x, y, vx, vy) => {
+      game.world.addBall(x, y, vx, vy);
+    },
+    setPaused: (p) => loop.setPaused(p),
+    stepOnce: () => loop.stepOnce(),
+  });
+  createTuner(root, game.world.params);
+}
+window.addEventListener('resize', () => {
+  renderer.resize();
+  overlay?.resize();
 });
-if (query.has('debug')) createTuner(root, game.world.params);
-window.addEventListener('resize', () => overlay?.resize());
 
 let rolling: number[] = [];
 let autoplayStarted = false;
