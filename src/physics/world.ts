@@ -48,11 +48,14 @@ export interface WorldOptions {
 const REST_SPEED = 60;
 const SOUND_SPEED = 250;
 const TARGET_SPEED = 120;
+// Bumpers fire on a light touch so a ball cannot come to rest against one.
+const BUMPER_SPEED = 40;
 const SPIN_DECAY = 1.5;
 const SPINNER_GAIN = 0.02;
 const SPINNER_MAX = 80;
 const RAIL_DAMPING = 0.3;
 const RAIL_MIN_SPEED = 120;
+const GATE_DAMPING = 0.3;
 
 const HIT_KIND: Record<MaterialId, HitKind> = {
   steel: 'metal',
@@ -297,6 +300,8 @@ export function createWorld(def: TableDef, opts: WorldOptions = {}): World {
       let touched = false;
       for (const c of list) {
         if (!c.active || !collideShape(c.shape, b.x, b.y, params.ballRadius, contact)) continue;
+        // Drop targets only block from the front, so a ball behind the bank can always get out.
+        if (c.role === 'drop' && contact.nx * c.nx + contact.ny * c.ny < 0) continue;
         touched = true;
         const facing = contact.nx * c.nx + contact.ny * c.ny;
         const vnIn = resolve(b, c.material);
@@ -313,7 +318,7 @@ export function createWorld(def: TableDef, opts: WorldOptions = {}): World {
         break;
       case 'bumper': {
         const d = built.bumpers[c.index];
-        if (!d || !powered || vnIn < TARGET_SPEED) break;
+        if (!d || !powered || vnIn < BUMPER_SPEED) break;
         // Replace the outgoing normal speed by the kick so weak hits still fly off.
         const out = b.vx * contact.nx + b.vy * contact.ny;
         const add = Math.max(0, params.bumperKick - out);
@@ -369,6 +374,12 @@ export function createWorld(def: TableDef, opts: WorldOptions = {}): World {
       if (side <= 0 || b.vx * nx + b.vy * ny >= 0) return;
       if (!circleVsSegment(b.x, b.y, params.ballRadius, ax, ay, bx, by, contact)) return;
       const vnIn = resolve(b, 'steel');
+      if (vnIn <= 0) return;
+      // A swinging wire gate soaks up most of the energy instead of bouncing the ball back.
+      if (vnIn > 200) {
+        b.vx *= GATE_DAMPING;
+        b.vy *= GATE_DAMPING;
+      }
       if (vnIn > SOUND_SPEED) emitHit(g.id, 'metal', vnIn, b);
     });
   }
