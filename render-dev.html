@@ -1,0 +1,18 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no" />
+    <title>Renderer dev page</title>
+    <style>
+      html, body { margin: 0; height: 100%; background: #0b0a10; overflow: hidden; }
+      #app { position: fixed; inset: 0; }
+      #stats { position: fixed; left: 8px; top: 8px; color: #9fa; font: 12px monospace; pointer-events: none; }
+    </style>
+  </head>
+  <body>
+    <div id="app"></div>
+    <div id="stats"></div>
+    <script type="module" src="/src/render/dev.ts"></script>
+  </body>
+</html>
