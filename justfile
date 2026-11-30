@@ -40,3 +40,7 @@ layout:
     mkdir -p build/art
     .claude/skills/gfx-imagegen/bin/guide table/layout.json build/art/guide-lower.png 0 0 514 771 2
     .claude/skills/gfx-imagegen/bin/guide table/layout.json build/art/guide-upper.png 0 296 514 1067 2
+
+# Derive runtime textures in public/assets/tex from art/masters
+art:
+    tools/derive-art.sh

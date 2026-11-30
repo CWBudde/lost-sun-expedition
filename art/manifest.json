@@ -1,1 +1,85 @@
-{ "schema_version": 1, "masters": [] }
+{
+  "schema_version": 1,
+  "masters": [
+    {
+      "asset": "playfield-lower",
+      "file": "art/masters/playfield-lower-v1.png",
+      "sha256": "d495a321c464bc4da97eb14ba58d1201aeb86cfabbf7428085cee67860cc9af9",
+      "width": 1024,
+      "height": 1536,
+      "layoutVersion": 1,
+      "source": "gen-2026-11-30/pf1/pf1-01",
+      "installed": "2026-11-30"
+    },
+    {
+      "asset": "playfield-upper",
+      "file": "art/masters/playfield-upper-v1.png",
+      "sha256": "9868b776d0627fa97c6b499d1ed85d36536701be16052187b26f6e1c6312b01b",
+      "width": 1024,
+      "height": 1536,
+      "layoutVersion": 1,
+      "source": "gen-2026-11-30/pf2/pf2-01",
+      "installed": "2026-11-30"
+    },
+    {
+      "asset": "backglass",
+      "file": "art/masters/backglass-v1.png",
+      "sha256": "e19c73ebc5c830b4da981189bce34057f139156e249828ebf5a46694d9881050",
+      "width": 1536,
+      "height": 1024,
+      "layoutVersion": 1,
+      "source": "gen-2026-11-30/bg1/bg1-01",
+      "installed": "2026-11-30"
+    },
+    {
+      "asset": "bumper-cap",
+      "file": "art/masters/bumper-cap-v1.png",
+      "sha256": "59661eaf231c057fa14eed4c076a79207aab8eb8293550ffe8ff3dd1639f697d",
+      "width": 1254,
+      "height": 1254,
+      "layoutVersion": 1,
+      "source": "gen-2026-11-30/bc1/bc1-01",
+      "installed": "2026-11-30"
+    },
+    {
+      "asset": "cabinet-side",
+      "file": "art/masters/cabinet-side-v1.png",
+      "sha256": "7048a245be3ca116ac095485132bedf5e1a0446aa054203713808f19ebc8d8f3",
+      "width": 1536,
+      "height": 1024,
+      "layoutVersion": 1,
+      "source": "gen-2026-11-30/cb1/cb1-01",
+      "installed": "2026-11-30"
+    },
+    {
+      "asset": "cabinet-front",
+      "file": "art/masters/cabinet-front-v1.png",
+      "sha256": "3b3700de8d129b3b00c3bcb32b560b98782e66ac4f435c4b41c591cdb7d4ff35",
+      "width": 1536,
+      "height": 1024,
+      "layoutVersion": 1,
+      "source": "gen-2026-11-30/cb2/cb2-01",
+      "installed": "2026-11-30"
+    },
+    {
+      "asset": "apron",
+      "file": "art/masters/apron-v1.png",
+      "sha256": "dba3a83aaea715ece2fb52a91c9b998818e40849d2d781804d6111638f65d2e9",
+      "width": 1536,
+      "height": 1024,
+      "layoutVersion": 1,
+      "source": "gen-2026-11-30/ap1/ap1-01",
+      "installed": "2026-11-30"
+    },
+    {
+      "asset": "logo",
+      "file": "art/masters/logo-v1.png",
+      "sha256": "cb95da0729fe4562fac8355d1c5d380d3728864ba4d4a6cb800ad2d6dd739b9e",
+      "width": 1536,
+      "height": 1024,
+      "layoutVersion": 1,
+      "source": "gen-2026-11-30/lg1/lg1-01",
+      "installed": "2026-11-30"
+    }
+  ]
+}
