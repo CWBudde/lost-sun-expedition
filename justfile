@@ -27,3 +27,7 @@ e2e:
 # Production build into dist/
 build:
     bun run build
+
+# Render all procedural sound effects into public/assets/audio
+sfx:
+    cd tools/sfxgen && go run . -out ../../public/assets/audio
