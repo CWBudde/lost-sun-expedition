@@ -1,10 +1,10 @@
-import { Mesh } from 'three';
+import { Mesh, Vector3 } from 'three';
 import type { GameView } from '../core/events';
 import type { LampId } from '../core/ids';
 import type { WorldSnapshot } from '../core/types';
 import type { TableDef } from '../table/schema';
 import { buildTableScene } from './build';
-import { CameraRig } from './camera';
+import { type CameraMode, CameraRig } from './camera';
 import { DmdScreen } from './dmdScreen';
 import { machineLayout } from './layout';
 import { browserTextures, createMaterials } from './materials';
@@ -12,12 +12,15 @@ import { PostChain } from './post';
 import { pixelRatioFor, SceneSetup } from './scene';
 
 export type Quality = 'high' | 'low';
+export type { CameraMode } from './camera';
 
 export interface RendererOptions {
   /** Default: 'low' when the UA looks mobile or the viewport is narrower than 700 px, else 'high'. */
   quality?: Quality;
   /** Default 'assets/'. */
   assetBase?: string;
+  /** Default 'fixed'. */
+  camera?: CameraMode;
 }
 
 export interface TableRenderer {
@@ -25,6 +28,10 @@ export interface TableRenderer {
   render(snap: WorldSnapshot, view: GameView | null, timeMs: number): void;
   resize(): void;
   setQuality(q: Quality): void;
+  /** 'follow' moves in on the part of the table the ball is in; 'fixed' shows the whole machine. */
+  setCameraMode(mode: CameraMode): void;
+  /** False while the camera is so close to the table that the backbox display is off screen. */
+  readonly displayInView: boolean;
   /** Canvas whose content is shown on the backbox display (updated each frame while set). */
   setDmdCanvas(canvas: HTMLCanvasElement | null): void;
   /** Camera shake impulse, amount 0..1 (decays in about 250 ms). */
@@ -69,11 +76,15 @@ export function createRenderer(
   built.statics.glass.visible = quality === 'high';
 
   const rig = new CameraRig(def.width, def.height, def.inclineDeg);
+  rig.setMode(opts.camera ?? 'fixed');
+  const focus: Array<{ y: number; vy: number; held: boolean }> = [];
   const post = new PostChain(renderer, scene, rig.camera, quality);
   const canvas = renderer.domElement;
   canvas.style.display = 'block';
   container.appendChild(canvas);
 
+  let displayInView = true;
+  const displayTop = new Vector3();
   let lastMs = 0;
   let started = false;
 
@@ -100,8 +111,15 @@ export function createRenderer(
       built.dyn.update(snap, dt);
       built.lamps.update(view, timeMs);
       dmd.update();
-      rig.update(timeMs);
+      focus.length = 0;
+      for (const b of snap.balls) focus.push({ y: b.y, vy: b.vy, held: b.heldBy !== null });
+      rig.update(timeMs, focus);
       post.render();
+      // After the draw, so the camera matrices are those of this frame.
+      displayTop
+        .set(layout.display.cx, layout.display.cy + layout.display.h / 2, layout.display.cz)
+        .project(rig.camera);
+      displayInView = displayTop.y < 1;
     },
     resize,
     setQuality(q) {
@@ -111,6 +129,12 @@ export function createRenderer(
       setup.setShadows(q === 'high');
       post.setQuality(q);
       resize();
+    },
+    get displayInView() {
+      return displayInView;
+    },
+    setCameraMode(mode) {
+      rig.setMode(mode);
     },
     setDmdCanvas(c) {
       dmd.setCanvas(c);

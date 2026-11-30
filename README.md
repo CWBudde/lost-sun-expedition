@@ -14,8 +14,10 @@ Play: <https://cwbudde.github.io/lost-sun-expedition/>
 | Flippers | left / right Shift, or Z and / | left / right half of the screen | shoulder buttons or triggers |
 | Plunger | Space or Enter (hold and release) | right half (hold and release) | A |
 | Nudge | X, period, arrow up | swipe up | X, B, Y |
+| Camera (landscape) | C | button, top right | — |
 
-`?debug=1` adds a 2D collider view and physics sliders; `?q=low` or `?q=high` forces a quality tier.
+`?debug=1` adds a 2D collider view and physics sliders; `?q=low` or `?q=high` forces a quality tier;
+`?cam=fixed` or `?cam=follow` picks the camera.
 
 ## Development
 

@@ -3,7 +3,8 @@ import type { ActionEvent } from '../core/events';
 import { createOverlay, createTuner, type Overlay } from '../debug';
 import { combineInputs, createGamepadInput, createKeyboardInput, createTouchInput } from '../input';
 import { addHighScore, loadHighScores, type ScoreEntry } from '../persist/highscores';
-import { createRenderer } from '../render';
+import { loadSettings, saveSettings } from '../persist/settings';
+import { type CameraMode, createRenderer } from '../render';
 import { ALL_MODES, createRules, DEFAULT_HIGH_SCORES } from '../rules';
 import { createGame, type Game } from '../sim/game';
 import { expedition } from '../table/tables/expedition';
@@ -51,8 +52,68 @@ window.addEventListener('keydown', unlock);
 
 const debug = query.has('debug');
 const q = query.get('q');
-const renderer = createRenderer(stage, def, q === 'low' || q === 'high' ? { quality: q } : {});
+const settings = loadSettings();
+const cam = query.get('cam');
+let cameraMode: CameraMode = cam === 'fixed' || cam === 'follow' ? cam : settings.camera;
+const renderer = createRenderer(stage, def, {
+  camera: cameraMode,
+  ...(q === 'low' || q === 'high' ? { quality: q } : {}),
+});
 renderer.setDmdCanvas(dmdView.canvas);
+
+// The follow camera leaves the backbox out of view, so the display is also pinned to the screen.
+Object.assign(dmdView.canvas.style, {
+  position: 'absolute',
+  top: 'max(6px, env(safe-area-inset-top))',
+  left: '50%',
+  transform: 'translateX(-50%)',
+  width: 'min(320px, 54vw)',
+  borderRadius: '4px',
+  boxShadow: '0 2px 10px rgba(0, 0, 0, 0.6)',
+  pointerEvents: 'none',
+});
+dmdView.canvas.style.display = 'none';
+root.appendChild(dmdView.canvas);
+const camButton = document.createElement('button');
+camButton.type = 'button';
+camButton.title = 'Switch camera (C)';
+Object.assign(camButton.style, {
+  position: 'absolute',
+  top: 'max(6px, env(safe-area-inset-top))',
+  right: 'max(6px, env(safe-area-inset-right))',
+  padding: '6px 10px',
+  font: '600 11px system-ui, sans-serif',
+  letterSpacing: '0.08em',
+  color: '#ecb030',
+  background: 'rgba(20, 10, 2, 0.7)',
+  border: '1px solid rgba(236, 176, 48, 0.5)',
+  borderRadius: '4px',
+  cursor: 'pointer',
+});
+root.appendChild(camButton);
+function applyCameraMode(): void {
+  renderer.setCameraMode(cameraMode);
+  camButton.textContent = cameraMode === 'follow' ? 'FOLLOW' : 'FIXED';
+}
+function toggleCamera(): void {
+  cameraMode = cameraMode === 'follow' ? 'fixed' : 'follow';
+  saveSettings({ ...settings, camera: cameraMode });
+  applyCameraMode();
+}
+applyCameraMode();
+// The follow camera only applies to landscape screens, so the switch is hidden on upright ones.
+function showCamButton(): void {
+  camButton.style.display = stage.clientWidth >= stage.clientHeight ? '' : 'none';
+}
+showCamButton();
+camButton.addEventListener('click', () => {
+  toggleCamera();
+  // Keep Space and Enter on the game instead of on the focused button.
+  camButton.blur();
+});
+window.addEventListener('keydown', (e) => {
+  if (e.code === 'KeyC' && !e.repeat) toggleCamera();
+});
 
 let overlay: Overlay | null = null;
 const loop = startLoop({
@@ -77,6 +138,7 @@ const loop = startLoop({
     rolling = snap.balls.map((b) => b.id);
     audio.update(now);
     renderer.render(snap, game.view(), now);
+    dmdView.canvas.style.display = renderer.displayInView ? 'none' : 'block';
     overlay?.draw(snap, out.phys, now);
     if (window.__pinball) window.__pinball.frames++;
   },
@@ -94,6 +156,7 @@ if (debug) {
 }
 window.addEventListener('resize', () => {
   renderer.resize();
+  showCamButton();
   overlay?.resize();
 });
 
