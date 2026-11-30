@@ -4,3 +4,4 @@ build/
 .claude/
 *.log
 .DS_Store
+.worktrees/
