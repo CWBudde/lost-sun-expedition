@@ -29,3 +29,32 @@ webp "$m/apron-v1.png" "$out/apron.webp" 85 "crop=1536:440:0:300"
 webp "$m/bumper-cap-v1.png" "$out/bumper_cap.webp" 88 "scale=512:512:flags=lanczos"
 webp "$m/logo-v1.png" "$out/logo.webp" 90 "crop=1536:640:0:180,scale=1024:-1:flags=lanczos"
 ls -l "$out"
+
+# Site icons and the social preview image (public/ root, referenced from index.html and the manifest).
+pub=$repo/public
+mkdir -p "$pub/icons"
+cap="crop=1221:1221:15:17" # alpha box of the bumper cap
+bg=0x0b0a10               # page background
+icon() { # out size
+  ffmpeg -loglevel error -y -i "$m/bumper-cap-v1.png" -vf "$cap,scale=$2:$2:flags=lanczos" -frames:v 1 "$1"
+}
+padded() { # out size capSize: the cap centred on an opaque square
+  o=$((($2 - $3) / 2))
+  ffmpeg -loglevel error -y -i "$m/bumper-cap-v1.png" -filter_complex \
+    "color=c=$bg:s=$2x$2,format=rgba[b];[0]$cap,scale=$3:$3:flags=lanczos[c];[b][c]overlay=$o:$o,format=rgb24" \
+    -frames:v 1 "$1"
+}
+icon "$pub/icons/icon-192.png" 192
+icon "$pub/icons/icon-512.png" 512
+# Maskable: launchers may crop to the central 80 % circle, so the cap stays inside it.
+padded "$pub/icons/icon-maskable-512.png" 512 400
+# iOS shows no transparency and rounds the corners itself.
+padded "$pub/icons/apple-touch-icon.png" 180 156
+ffmpeg -loglevel error -y -i "$m/bumper-cap-v1.png" -filter_complex \
+  "[0]$cap,split=3[a][b][c];[a]scale=16:16:flags=lanczos[s16];[b]scale=32:32:flags=lanczos[s32];[c]scale=48:48:flags=lanczos[s48]" \
+  -map "[s16]" -map "[s32]" -map "[s48]" -f ico "$pub/favicon.ico"
+# Social preview 1200x630: the backglass with the logo in the empty sky at the top right.
+ffmpeg -loglevel error -y -i "$m/backglass-v1.png" -i "$m/logo-v1.png" -filter_complex \
+  "[0]crop=1536:806:0:40,scale=1200:630:flags=lanczos[b];[1]crop=1470:636:33:197,scale=450:-1:flags=lanczos[l];[b][l]overlay=735:6" \
+  -frames:v 1 -q:v 3 "$pub/og.jpg"
+ls -l "$pub/icons" "$pub/favicon.ico" "$pub/og.jpg"
