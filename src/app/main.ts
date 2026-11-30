@@ -1,3 +1,4 @@
+import { createAudio } from '../audio';
 import type { ActionEvent } from '../core/events';
 import { createOverlay, createTuner, type Overlay } from '../debug';
 import { combineInputs, createGamepadInput, createKeyboardInput, createTouchInput } from '../input';
@@ -49,6 +50,13 @@ const input = combineInputs(
   createGamepadInput(() => navigator.getGamepads?.() ?? []),
 );
 
+const audio = createAudio();
+void audio.preload();
+// Browsers only start audio from a user gesture.
+const unlock = (): void => void audio.unlock();
+window.addEventListener('pointerdown', unlock);
+window.addEventListener('keydown', unlock);
+
 let overlay: Overlay | null = null;
 const loop = startLoop({
   step(first) {
@@ -56,12 +64,20 @@ const loop = startLoop({
   },
   frame(now) {
     const out = game.drain();
+    for (const e of out.phys) audio.handlePhys(e);
     for (const fx of out.effects) {
       if (fx.type === 'dmd') dmd.handle(fx, now);
+      else if (fx.type === 'sound') audio.play(fx.cue, { x: fx.x, gain: fx.gain });
+      else if (fx.type === 'music') audio.music(fx.track, fx.fadeMs);
       else if (fx.type === 'hiscore') scores = addHighScore(scores, { name: fx.name, score: fx.score });
     }
     paintDmd(dmdView.ctx, dmd.render(game.view(), now), 4);
-    overlay?.draw(game.snapshot(), out.phys, now);
+    const snap = game.snapshot();
+    for (const b of snap.balls) audio.setRoll(b.id, b.heldBy || b.z > 5 ? 0 : Math.hypot(b.vx, b.vy), b.x);
+    for (const id of rolling) if (!snap.balls.some((b) => b.id === id)) audio.setRoll(id, 0, 257);
+    rolling = snap.balls.map((b) => b.id);
+    audio.update(now);
+    overlay?.draw(snap, out.phys, now);
     if (window.__pinball) window.__pinball.frames++;
   },
 });
@@ -76,6 +92,7 @@ overlay = createOverlay(stage, def, {
 if (query.has('debug')) createTuner(root, game.world.params);
 window.addEventListener('resize', () => overlay?.resize());
 
+let rolling: number[] = [];
 let autoplayStarted = false;
 function takeActions(): ActionEvent[] {
   const actions = input.poll();
