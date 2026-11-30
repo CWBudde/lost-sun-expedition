@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Audio dev page</title>
+    <style>
+      body { font: 14px/1.4 system-ui, sans-serif; background: #15131c; color: #e8e2d0; margin: 16px; }
+      h2 { font-size: 15px; margin: 18px 0 6px; }
+      button { margin: 2px; padding: 4px 8px; background: #2b2738; color: inherit; border: 1px solid #514a66; border-radius: 4px; cursor: pointer; }
+      button.file { border-color: #5f9e5a; }
+      button.fallback { border-color: #c08a3e; }
+      button.active { background: #4a3f6b; }
+      label { display: inline-block; margin-right: 16px; }
+      .legend span { margin-right: 12px; }
+      #status { color: #a99f86; }
+    </style>
+  </head>
+  <body>
+    <h1>Lost Sun Expedition: audio</h1>
+    <p>
+      <button type="button" id="unlock">unlock</button> <span id="status">locked: nothing plays until unlock</span>
+    </p>
+    <p class="legend">
+      <span style="color:#5f9e5a">green border = played from assets/audio/&lt;cue&gt;.wav</span>
+      <span style="color:#c08a3e">orange border = synthesised fallback</span>
+      <span>grey = not loaded yet</span>
+    </p>
+    <h2>Cues</h2>
+    <div id="cues"></div>
+    <h2>Music</h2>
+    <div id="music"></div>
+    <h2>Mix</h2>
+    <div id="sliders"></div>
+    <script type="module" src="/src/audio/dev.ts"></script>
+  </body>
+</html>
