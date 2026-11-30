@@ -3,9 +3,10 @@ import type { BallId, CueId, MusicTrack } from '../core/ids';
 import type { AudioEngine, PlayOptions } from '../core/types';
 import { soundForPhys } from './collisions';
 import { type CueSource, defaultFetch, Engine, type VolumeBus } from './engine';
+import { arrangement } from './musicData';
 import { RollVoices } from './roll';
 import { Sequencer } from './sequencer';
-import { playNote } from './synth';
+import { createEcho, type Echo, playNote } from './synth';
 
 export { ALL_CUES } from './cues';
 export type { CueSource } from './engine';
@@ -32,6 +33,7 @@ export class WebGameAudio implements GameAudio {
   readonly engine: Engine;
   roll: RollVoices | null = null;
   sequencer: Sequencer | null = null;
+  private echo: Echo | null = null;
   private track: MusicTrack = 'none';
   private fadeMs = 400;
 
@@ -52,11 +54,13 @@ export class WebGameAudio implements GameAudio {
     const g = this.engine.graph;
     if (!g || this.sequencer) return;
     this.roll = new RollVoices(g.ctx, g.mech);
+    const echo = createEcho(g.ctx, g.musicIn);
+    this.echo = echo;
     this.sequencer = new Sequencer(g.ctx, g.musicIn, (track, note, t, len, vel) => {
-      playNote(g.ctx, g.musicIn, track, note, t, len, vel);
+      playNote(g.ctx, g.musicIn, track, note, t, len, vel, echo.input);
     });
     // A track requested before the gesture starts now.
-    if (this.track !== 'none') this.sequencer.music(this.track, this.fadeMs);
+    if (this.track !== 'none') this.music(this.track, this.fadeMs);
   }
 
   play(cue: CueId, opts?: PlayOptions): void {
@@ -70,6 +74,7 @@ export class WebGameAudio implements GameAudio {
   music(track: MusicTrack, fadeMs = 400): void {
     this.track = track;
     this.fadeMs = fadeMs;
+    if (track !== 'none') this.echo?.setStep(60 / arrangement(track).bpm / 4);
     this.sequencer?.music(track, fadeMs);
   }
 
@@ -96,6 +101,7 @@ export class WebGameAudio implements GameAudio {
     this.roll?.dispose();
     this.roll = null;
     this.sequencer = null;
+    this.echo = null;
     this.engine.dispose();
   }
 }

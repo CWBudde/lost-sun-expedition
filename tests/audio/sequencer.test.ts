@@ -3,6 +3,8 @@ import {
   arrangement,
   BASE_BPM,
   type DrumName,
+  FAST_BPM,
+  LOOP_STEPS,
   STEPS_PER_BAR,
   TRACK_NAMES,
   type TrackName,
@@ -98,11 +100,10 @@ describe('sequencer', () => {
     const elapsedSteps = Math.round((1 / BAR_S) * STEPS_PER_BAR);
     expect(pos.step).toBeGreaterThan(stepBefore);
     expect(Math.abs(pos.step - stepBefore - elapsedSteps)).toBeLessThanOrEqual(2);
-    // Mission lead is a fourth higher: the highest lead note now exceeds the normal maximum.
-    const maxNormal = Math.max(...arrangement('normal').tracks.lead.map((e) => e.note as number));
-    run(BAR_S * 16);
-    const leads = played.filter((p) => p.track === 'lead').map((p) => p.note as number);
-    expect(Math.max(...leads)).toBe(maxNormal + 5);
+    // Mission adds the jungle toms on top of the same tune.
+    const before = played.length;
+    run(BAR_S * 2);
+    expect(played.slice(before).some((p) => p.note === 'tom')).toBe(true);
   });
 
   test('coming from attract restarts at bar 1', () => {
@@ -155,7 +156,7 @@ describe('sequencer', () => {
     run(4);
     const kicks = played.filter((p) => p.note === 'kick');
     const gap = (kicks[1]?.time ?? 0) - (kicks[0]?.time ?? 0);
-    expect(gap).toBeCloseTo(60 / 132, 6);
+    expect(gap).toBeCloseTo(60 / FAST_BPM, 6);
   });
 });
 
@@ -183,8 +184,8 @@ describe('synth', () => {
     }
     expect(nodes).toBeGreaterThan(0);
     // Average number of nodes alive at once over the loop.
-    const loopS = 256 * stepS;
-    expect(nodeSeconds / loopS).toBeLessThan(12);
+    const loopS = LOOP_STEPS * stepS;
+    expect(nodeSeconds / loopS).toBeLessThan(40);
     const all = [...fake.oscillators, ...fake.sources];
     for (const s of all) s.end();
     const live = [...fake.oscillators, ...fake.sources, ...fake.gains, ...fake.filters].filter(

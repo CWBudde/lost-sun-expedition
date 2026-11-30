@@ -1,15 +1,29 @@
 import type { MusicTrack } from '../core/ids';
 
 /**
- * "Lost Sun March": an original 16-bar loop in D Phrygian dominant (D Eb F# G A Bb C).
- * A section (bars 1-8) states the motif over D - D - Eb - D | Gm - Eb - Cm - D and repeats it a
- * fourth higher in bar 5; the B section (bars 9-16) drops into a lower, longer-breathed answer over
- * Gm - Gm - D - D | Eb - Cm - Eb - D and climbs back to the top for the turnaround.
+ * "Lost Sun March": an original 32-bar tune in D minor, form A A' B A'.
+ *
+ * A  (bars 1-8)   states the hook (a falling fourth that springs back up through the triad) over
+ *                 Dm Dm Bb C, lifts it to the top of the range and stops on the dominant.
+ * A' (bars 9-16)  repeats the hook and closes it with the bVI - bVII - i cadence.
+ * B  (bars 17-24) is the temple: D Phrygian dominant (D Eb D Eb | Gm Gm Eb A7), low melody, toms
+ *                 instead of the march, and a snare roll back into the hook.
+ * A' (bars 25-32) brings the hook back with a second voice and fuller brass.
+ *
+ * Every game mode plays the same harmony, so switching mode mid-phrase never clashes.
  */
 
-export type DrumName = 'kick' | 'snare' | 'hat' | 'tom';
-export type TrackName = 'bass' | 'drums' | 'ostinato' | 'lead' | 'pad';
-export const TRACK_NAMES: readonly TrackName[] = ['bass', 'drums', 'ostinato', 'lead', 'pad'];
+export type DrumName = 'kick' | 'snare' | 'hat' | 'tom' | 'crash';
+export type TrackName = 'bass' | 'drums' | 'ostinato' | 'lead' | 'harmony' | 'stab' | 'pad';
+export const TRACK_NAMES: readonly TrackName[] = [
+  'bass',
+  'drums',
+  'ostinato',
+  'lead',
+  'harmony',
+  'stab',
+  'pad',
+];
 
 export interface NoteEvent {
   /** Step within the loop, 0 .. LOOP_STEPS - 1. */
@@ -27,10 +41,10 @@ export interface Arrangement {
 }
 
 export const STEPS_PER_BAR = 16;
-export const LOOP_BARS = 16;
+export const LOOP_BARS = 32;
 export const LOOP_STEPS = STEPS_PER_BAR * LOOP_BARS;
-export const BASE_BPM = 112;
-export const FAST_BPM = 132;
+export const BASE_BPM = 116;
+export const FAST_BPM = 136;
 
 /** [step in bar, note, len, vel?] */
 type Cell = readonly [number, number | DrumName, number, number?];
@@ -46,180 +60,189 @@ function flatten(bars: readonly (readonly Cell[])[], defaultVel: number): NoteEv
   );
 }
 
-type Chord = 'D' | 'Eb' | 'Gm' | 'Cm';
-// biome-ignore format: one row per section
-const CHORDS: readonly Chord[] = [
-  'D', 'D', 'Eb', 'D', 'Gm', 'Eb', 'Cm', 'D',
-  'Gm', 'Gm', 'D', 'D', 'Eb', 'Cm', 'Eb', 'D',
-];
+export type Chord = 'Dm' | 'Bb' | 'C' | 'Gm' | 'A' | 'A7' | 'Eb' | 'D';
 
-// Lead: the motif is "A up to D, lean on Eb, step down the scale" (bar 1), sequenced up a
-// fourth in bar 5. Accents fall on beats 1 and 3.
-const LEAD_BARS: readonly (readonly Cell[])[] = [
-  [
-    [0, 69, 2, 0.9],
-    [2, 74, 4],
-    [6, 75, 2],
-    [8, 74, 2, 0.9],
-    [10, 72, 2],
-    [12, 70, 4],
-  ],
-  [
-    [0, 69, 6, 0.9],
-    [10, 66, 2],
-    [12, 67, 2],
-    [14, 69, 2],
-  ],
-  [
-    [0, 70, 4, 0.9],
-    [4, 67, 2],
-    [6, 70, 2],
-    [8, 75, 6, 0.9],
-    [14, 74, 2],
-  ],
-  [
-    [0, 72, 2, 0.9],
-    [2, 70, 2],
-    [4, 69, 8],
-  ],
-  [
-    [0, 74, 2, 0.9],
-    [2, 79, 4],
-    [6, 78, 2],
-    [8, 79, 2, 0.9],
-    [10, 82, 2],
-    [12, 81, 4],
-  ],
-  [
-    [0, 79, 4, 0.9],
-    [4, 75, 4],
-    [8, 70, 4, 0.9],
-    [12, 75, 4],
-  ],
-  [
-    [0, 72, 2, 0.9],
-    [2, 75, 2],
-    [4, 79, 4],
-    [8, 75, 2, 0.9],
-    [10, 72, 2],
-    [12, 70, 2],
-    [14, 69, 2],
-  ],
-  [
-    [0, 74, 8, 0.95],
-    [8, 69, 2],
-    [10, 66, 2],
-    [12, 62, 4],
-  ],
-  [
-    [0, 67, 6, 0.85],
-    [6, 70, 2],
-    [8, 69, 4, 0.85],
-    [12, 67, 4],
-  ],
-  [
-    [0, 66, 4, 0.85],
-    [4, 67, 4],
-    [8, 63, 8, 0.85],
-  ],
-  [
-    [0, 62, 2, 0.85],
-    [2, 66, 2],
-    [4, 69, 2],
-    [6, 74, 6, 0.9],
-    [12, 72, 4],
-  ],
-  [
-    [0, 70, 4, 0.85],
-    [4, 69, 4],
-    [8, 66, 8, 0.85],
-  ],
-  [
-    [0, 75, 3, 0.9],
-    [3, 74, 1],
-    [4, 75, 4],
-    [8, 79, 4, 0.9],
-    [12, 75, 4],
-  ],
-  [
-    [0, 72, 3, 0.9],
-    [3, 70, 1],
-    [4, 72, 4],
-    [8, 75, 4, 0.9],
-    [12, 72, 4],
-  ],
-  [
-    [0, 70, 2, 0.9],
-    [2, 75, 2],
-    [4, 79, 2],
-    [6, 82, 6, 0.95],
-    [12, 81, 2],
-    [14, 79, 2],
-  ],
-  [
-    [0, 78, 4, 0.95],
-    [4, 74, 4],
-    [8, 69, 6, 0.9],
-  ],
-];
-
-// Bass: march quarters, mostly root-fifth with passing tones that walk into the next chord.
-const BASS_NOTES: readonly (readonly number[])[] = [
-  [38, 45, 42, 45],
-  [38, 42, 45, 38],
-  [39, 46, 43, 46],
-  [38, 45, 42, 36],
-  [43, 38, 46, 43],
-  [39, 43, 46, 43],
-  [36, 43, 39, 45],
-  [38, 45, 38, 42],
-  [43, 46, 50, 46],
-  [43, 42, 39, 42],
-  [38, 45, 42, 45],
-  [38, 45, 50, 46],
-  [39, 46, 43, 46],
-  [36, 43, 39, 43],
-  [39, 43, 46, 45],
-  [38, 42, 45, 33],
-];
-const BASS_BARS: Cell[][] = BASS_NOTES.map((notes) =>
-  notes.map((n, beat): Cell => [beat * 4, n, 3, beat % 2 === 0 ? 0.9 : 0.7]),
-);
-
-// Ostinato: plucked eighths that keep touching the flat second for the exotic colour.
-const OSTINATO_SHAPES: Record<Chord, readonly number[]> = {
-  D: [62, 69, 63, 69, 66, 69, 63, 69],
-  Eb: [63, 70, 62, 70, 67, 70, 62, 70],
-  Gm: [62, 67, 70, 67, 63, 67, 70, 67],
-  Cm: [60, 67, 63, 67, 62, 67, 63, 67],
+/** Bass root and a close-position voicing around middle C that moves by step between chords. */
+const CHORD_DEF: Record<Chord, { root: number; tones: readonly [number, number, number] }> = {
+  Dm: { root: 38, tones: [57, 62, 65] },
+  Bb: { root: 34, tones: [58, 62, 65] },
+  C: { root: 36, tones: [55, 60, 64] },
+  Gm: { root: 43, tones: [55, 58, 62] },
+  A: { root: 45, tones: [57, 61, 64] },
+  A7: { root: 45, tones: [55, 61, 64] },
+  Eb: { root: 39, tones: [55, 58, 63] },
+  D: { root: 38, tones: [57, 62, 66] },
 };
-const OSTINATO_BARS: Cell[][] = CHORDS.map((c) =>
-  OSTINATO_SHAPES[c].map((n, i): Cell => [i * 2, n, 1, i % 2 === 0 ? 0.8 : 0.55]),
-);
 
-// Pad: one sustained root per bar; the synth adds the fifth above.
-const PAD_ROOTS: Record<Chord, number> = { D: 50, Eb: 51, Gm: 55, Cm: 48 };
-const PAD_BARS: Cell[][] = CHORDS.map((c) => [[0, PAD_ROOTS[c], 16, 0.6]]);
+// biome-ignore format: one row per four bars
+export const CHORDS: readonly Chord[] = [
+  'Dm', 'Dm', 'Bb', 'C',
+  'Dm', 'Gm', 'A', 'A',
+  'Dm', 'Dm', 'Bb', 'C',
+  'Dm', 'Bb', 'C', 'Dm',
+  'D', 'Eb', 'D', 'Eb',
+  'Gm', 'Gm', 'Eb', 'A7',
+  'Dm', 'Dm', 'Bb', 'C',
+  'Dm', 'Bb', 'C', 'Dm',
+];
 
-const FILL_BARS = new Set([7, 15]);
+const chordAt = (bar: number): Chord => CHORDS[((bar % LOOP_BARS) + LOOP_BARS) % LOOP_BARS] as Chord;
+
+/** Pitch classes of the chord sounding in `bar`. */
+export function chordTones(bar: number): ReadonlySet<number> {
+  const c = CHORD_DEF[chordAt(bar)];
+  return new Set([c.root, ...c.tones].map((n) => n % 12));
+}
+
+const isTemple = (bar: number): boolean => bar >= 16 && bar < 24;
+const isReprise = (bar: number): boolean => bar >= 24;
+/** Last bar of each eight-bar section. */
+const isSectionEnd = (bar: number): boolean => bar % 8 === 7;
+
+// The hook: "D, down to A, back up D-F, E-D", answered by a long D; then the same shape a third up.
+// biome-ignore format: one row per note group
+const HOOK: readonly (readonly Cell[])[] = [
+  [[0, 74, 4, 0.9], [4, 69, 3], [7, 74, 1], [8, 77, 3, 0.9], [11, 76, 1], [12, 74, 4]],
+  [[0, 72, 2, 0.8], [2, 74, 8, 0.9], [12, 69, 2], [14, 74, 2]],
+  [[0, 77, 4, 0.9], [4, 74, 3], [7, 77, 1], [8, 82, 3, 0.95], [11, 81, 1], [12, 77, 4]],
+  [[0, 76, 2, 0.8], [2, 79, 8, 0.9], [12, 76, 2], [14, 79, 2]],
+  [[0, 81, 4, 0.95], [4, 77, 3], [7, 81, 1], [8, 86, 4, 1], [12, 84, 2], [14, 81, 2]],
+];
+// biome-ignore format: one row per bar
+const HALF_CLOSE: readonly (readonly Cell[])[] = [
+  [[0, 82, 3, 0.9], [3, 81, 1], [4, 79, 4], [8, 74, 4, 0.85], [12, 79, 4]],
+  [[0, 81, 3, 0.9], [3, 79, 1], [4, 76, 4], [8, 73, 4, 0.85], [12, 76, 4]],
+  [[0, 69, 8, 0.9], [10, 69, 2, 0.7], [12, 71, 2, 0.8], [14, 73, 2, 0.9]],
+];
+// biome-ignore format: one row per bar
+const FULL_CLOSE: readonly (readonly Cell[])[] = [
+  [[0, 82, 3, 0.9], [3, 81, 1], [4, 77, 4], [8, 74, 4, 0.85], [12, 77, 4]],
+  [[0, 76, 4, 0.9], [4, 79, 4], [8, 84, 8, 0.95]],
+  [[0, 86, 12, 1]],
+];
+// biome-ignore format: one row per bar
+const TEMPLE: readonly (readonly Cell[])[] = [
+  [[0, 66, 6, 0.75], [6, 67, 2], [8, 69, 8, 0.75]],
+  [[0, 70, 6, 0.75], [6, 69, 2], [8, 67, 4], [12, 63, 4]],
+  [[0, 66, 6, 0.75], [6, 67, 2], [8, 69, 4, 0.75], [12, 72, 2], [14, 70, 2]],
+  [[0, 70, 4, 0.75], [4, 67, 4], [8, 75, 8, 0.8]],
+  [[0, 74, 6, 0.8], [6, 72, 2], [8, 70, 4], [12, 67, 4]],
+  [[0, 70, 2, 0.75], [2, 72, 2], [4, 74, 4], [8, 79, 8, 0.85]],
+  [[0, 79, 4, 0.85], [4, 75, 4], [8, 70, 4], [12, 75, 4]],
+  [[0, 76, 6, 0.9], [6, 73, 2], [8, 69, 2], [10, 71, 2], [12, 73, 4, 0.95]],
+];
+const LEAD_BARS = [...HOOK, ...HALF_CLOSE, ...HOOK, ...FULL_CLOSE, ...TEMPLE, ...HOOK, ...FULL_CLOSE];
+
+/** Second voice: the chord tone at least a minor third under each melody note. */
+function harmonise(bar: number, cells: readonly Cell[]): Cell[] {
+  const tones = chordTones(bar);
+  return cells.map(([step, note, len, vel]): Cell => {
+    let n = (note as number) - 3;
+    while (!tones.has(n % 12)) n--;
+    return [step, n, len, (vel ?? 0.75) * 0.8];
+  });
+}
+
+/** The step into the next bar: the chord tone closest to the next root, or the low fifth. */
+function approach(bar: number): number {
+  const cur = CHORD_DEF[chordAt(bar)];
+  const next = CHORD_DEF[chordAt(bar + 1)];
+  if (chordAt(bar) === chordAt(bar + 1)) return cur.root - 5 >= 28 ? cur.root - 5 : cur.root + 7;
+  const tones = chordTones(bar);
+  let best = cur.root;
+  let bestDist = Number.POSITIVE_INFINITY;
+  for (let n = 28; n <= 52; n++) {
+    if (!tones.has(n % 12) || n % 12 === next.root % 12) continue;
+    const d = Math.abs(n - next.root);
+    if (d < bestDist) {
+      best = n;
+      bestDist = d;
+    }
+  }
+  return best;
+}
+
+// Bass: a galloping root-fifth-octave figure under the hook, a slow pedal in the temple.
+function bassBar(bar: number): Cell[] {
+  const r = CHORD_DEF[chordAt(bar)].root;
+  if (isTemple(bar)) {
+    return [
+      [0, r, 7, 0.9],
+      [8, r, 3, 0.75],
+      [11, r, 1, 0.55],
+      bar === 23 ? [12, approach(bar), 4, 0.8] : [12, r + 7, 4, 0.7],
+    ];
+  }
+  return [
+    [0, r, 3, 0.95],
+    [3, r, 1, 0.6],
+    [4, r + 7, 2, 0.75],
+    [6, r + 12, 2, 0.7],
+    [8, r, 3, 0.9],
+    [11, r, 1, 0.6],
+    [12, r + 7, 2, 0.75],
+    [14, approach(bar), 2, 0.8],
+  ];
+}
+
+// Ostinato: plucked eighths up and down the triad; in the temple it keeps touching the flat second.
+const TEMPLE_SHAPE: readonly number[] = [74, 81, 75, 81, 78, 81, 75, 81];
+function ostinatoBar(bar: number): Cell[] {
+  const chord = chordAt(bar);
+  const [a, b, c] = CHORD_DEF[chord].tones;
+  const up = [a + 12, b + 12, c + 12, a + 24, c + 12, b + 12, c + 12, b + 12];
+  const shape = chord === 'D' ? TEMPLE_SHAPE : up;
+  return shape.map((n, i): Cell => [i * 2, n, 1, i % 2 === 0 ? 0.8 : 0.55]);
+}
+
+// Brass stabs on the off-beats between the melody's accents; the reprise adds the downbeat.
+function stabBar(bar: number): Cell[] {
+  if (isTemple(bar)) return [];
+  const hits: [number, number, number][] = [
+    [6, 2, 0.7],
+    [10, 2, 0.6],
+  ];
+  if (isReprise(bar)) hits.unshift([0, 3, 0.8]);
+  return hits.flatMap(([step, len, vel]) =>
+    CHORD_DEF[chordAt(bar)].tones.map((n): Cell => [step, n, len, vel]),
+  );
+}
+
+function padBar(bar: number): Cell[] {
+  const vel = isTemple(bar) ? 0.9 : 0.55;
+  return CHORD_DEF[chordAt(bar)].tones.map((n): Cell => [0, n, 16, vel]);
+}
+
 const TOM_FILL: Cell[] = [
   [12, 'tom', 1, 0.7],
   [13, 'tom', 1, 0.75],
   [14, 'tom', 1, 0.8],
   [15, 'tom', 1, 0.9],
 ];
+/** Crescendo over the second half of the bar that leads out of the temple. */
+const SNARE_ROLL: Cell[] = Array.from({ length: 8 }, (_, i): Cell => [8 + i, 'snare', 1, 0.3 + i * 0.09]);
+const crash = (bar: number): Cell[] => (bar % 8 === 0 ? [[0, 'crash', 4, bar === 16 ? 0.5 : 0.8]] : []);
+
+function templeBar(bar: number): Cell[] {
+  const cells: Cell[] = [...crash(bar), [0, 'kick', 1, 0.9]];
+  if (bar === 23) return [...cells, [3, 'tom', 1, 0.5], [6, 'tom', 1, 0.5], ...SNARE_ROLL];
+  cells.push([3, 'tom', 1, 0.5], [6, 'tom', 1, 0.45], [10, 'tom', 1, 0.55], [12, 'tom', 1, 0.45]);
+  cells.push([14, 'tom', 1, 0.5], [4, 'hat', 1, 0.3], [8, 'hat', 1, 0.3]);
+  return cells;
+}
 
 function marchBar(bar: number): Cell[] {
-  const fill = FILL_BARS.has(bar);
+  if (isTemple(bar)) return templeBar(bar);
   const cells: Cell[] = [
+    ...crash(bar),
     [0, 'kick', 1, 1],
     [8, 'kick', 1, 0.85],
     [4, 'snare', 1, 0.9],
     [2, 'hat', 1, 0.5],
     [6, 'hat', 1, 0.45],
-    [10, 'hat', 1, 0.5],
+    [10, 'kick', 1, 0.55],
   ];
-  if (fill) return [...cells, ...TOM_FILL];
+  if (isSectionEnd(bar)) return [...cells, ...TOM_FILL];
   cells.push([12, 'snare', 1, 0.9], [14, 'hat', 1, 0.45]);
   // Snare drag into every odd bar line, the march's forward lean.
   if (bar % 2 === 1) cells.push([14, 'snare', 1, 0.35], [15, 'snare', 1, 0.4]);
@@ -227,8 +250,8 @@ function marchBar(bar: number): Cell[] {
 }
 
 function doubleTimeBar(bar: number): Cell[] {
-  const fill = FILL_BARS.has(bar);
-  const cells: Cell[] = [];
+  const fill = isSectionEnd(bar);
+  const cells: Cell[] = crash(bar);
   for (let beat = 0; beat < 4; beat++) {
     if (fill && beat === 3) break;
     cells.push([beat * 4, 'kick', 1, beat === 0 ? 1 : 0.8], [beat * 4 + 2, 'snare', 1, 0.75]);
@@ -237,43 +260,73 @@ function doubleTimeBar(bar: number): Cell[] {
   return fill ? [...cells, ...TOM_FILL] : cells;
 }
 
-/** Mission only: a jungle-drum tom figure on top of the march. */
-function missionPercBar(bar: number): Cell[] {
+/** Mission and wizard: a jungle-drum tom figure on top of the march. */
+function percBar(bar: number): Cell[] {
+  if (isTemple(bar)) return [];
   const cells: Cell[] = [
     [3, 'tom', 1, 0.45],
     [7, 'tom', 1, 0.4],
     [11, 'tom', 1, 0.5],
   ];
-  if (!FILL_BARS.has(bar)) cells.push([13, 'tom', 1, 0.4]);
+  if (!isSectionEnd(bar)) cells.push([13, 'tom', 1, 0.4]);
   return cells;
 }
 
-const range16 = Array.from({ length: LOOP_BARS }, (_, i) => i);
+const bars = Array.from({ length: LOOP_BARS }, (_, i) => i);
 
 export const LEAD = flatten(LEAD_BARS, 0.75);
-export const BASS = flatten(BASS_BARS, 0.8);
-export const OSTINATO = flatten(OSTINATO_BARS, 0.7);
-export const PAD = flatten(PAD_BARS, 0.6);
-export const DRUMS_MARCH = flatten(range16.map(marchBar), 0.6);
-export const DRUMS_DOUBLE = flatten(range16.map(doubleTimeBar), 0.6);
-export const PERC_MISSION = flatten(range16.map(missionPercBar), 0.5);
+/** Second voice for the reprise only. */
+export const HARMONY = flatten(
+  LEAD_BARS.map((cells, bar) => (isReprise(bar) ? harmonise(bar, cells) : [])),
+  0.6,
+);
+/** Second voice under the whole tune, for the modes that should sound bigger. */
+export const HARMONY_FULL = flatten(
+  LEAD_BARS.map((cells, bar) => harmonise(bar, cells)),
+  0.6,
+);
+export const BASS = flatten(bars.map(bassBar), 0.8);
+export const OSTINATO = flatten(bars.map(ostinatoBar), 0.7);
+export const STAB = flatten(bars.map(stabBar), 0.7);
+export const PAD = flatten(bars.map(padBar), 0.6);
+export const DRUMS_MARCH = flatten(bars.map(marchBar), 0.6);
+export const DRUMS_DOUBLE = flatten(bars.map(doubleTimeBar), 0.6);
+export const PERC = flatten(bars.map(percBar), 0.5);
 
 function transpose(events: readonly NoteEvent[], semis: number): NoteEvent[] {
   return events.map((e) => (typeof e.note === 'number' ? { ...e, note: e.note + semis } : e));
 }
 
 function scaleVel(events: readonly NoteEvent[], k: number): NoteEvent[] {
-  return events.map((e) => ({ ...e, vel: e.vel * k }));
+  return events.map((e) => ({ ...e, vel: Math.min(1, e.vel * k) }));
 }
 
 const byStep = (a: NoteEvent, b: NoteEvent): number => a.step - b.step;
+
+/** Sixteenths: every plucked eighth is answered an octave up. */
+const OSTINATO_16 = OSTINATO.flatMap((e) => [
+  e,
+  { ...e, step: e.step + 1, note: (e.note as number) + 12, vel: e.vel * 0.6 },
+]);
 
 const EMPTY: Record<TrackName, readonly NoteEvent[]> = {
   bass: [],
   drums: [],
   ostinato: [],
   lead: [],
+  harmony: [],
+  stab: [],
   pad: [],
+};
+
+const NORMAL: Record<TrackName, readonly NoteEvent[]> = {
+  bass: BASS,
+  drums: DRUMS_MARCH,
+  ostinato: OSTINATO,
+  lead: LEAD,
+  harmony: HARMONY,
+  stab: STAB,
+  pad: PAD,
 };
 
 function build(track: MusicTrack): Arrangement {
@@ -281,39 +334,40 @@ function build(track: MusicTrack): Arrangement {
     case 'none':
       return { bpm: BASE_BPM, tracks: EMPTY };
     case 'attract':
-      return { bpm: BASE_BPM, tracks: { ...EMPTY, pad: scaleVel(PAD, 0.5), lead: scaleVel(LEAD, 0.5) } };
-    case 'normal':
+      // The tune alone over the pad and the plucks: no rhythm section until a game starts.
       return {
         bpm: BASE_BPM,
-        tracks: { bass: BASS, drums: DRUMS_MARCH, ostinato: OSTINATO, lead: LEAD, pad: PAD },
+        tracks: { ...EMPTY, pad: PAD, ostinato: scaleVel(OSTINATO, 0.6), lead: scaleVel(LEAD, 0.55) },
       };
+    case 'normal':
+      return { bpm: BASE_BPM, tracks: NORMAL };
     case 'mission':
+      // Same tune and tempo, so it can take over mid-phrase; busier plucks and jungle toms.
       return {
         bpm: BASE_BPM,
-        tracks: {
-          bass: BASS,
-          drums: [...DRUMS_MARCH, ...PERC_MISSION].sort(byStep),
-          ostinato: OSTINATO,
-          lead: transpose(LEAD, 5),
-          pad: PAD,
-        },
+        tracks: { ...NORMAL, drums: [...DRUMS_MARCH, ...PERC].sort(byStep), ostinato: OSTINATO_16 },
       };
     case 'multiball':
       return {
         bpm: FAST_BPM,
-        tracks: { bass: BASS, drums: DRUMS_DOUBLE, ostinato: OSTINATO, lead: LEAD, pad: PAD },
+        tracks: { ...NORMAL, drums: DRUMS_DOUBLE, ostinato: OSTINATO_16, harmony: HARMONY_FULL },
       };
-    case 'wizard':
+    case 'wizard': {
+      // Everything a tone higher, in E minor.
+      const up = (e: readonly NoteEvent[]): NoteEvent[] => transpose(e, 2);
       return {
         bpm: FAST_BPM,
         tracks: {
-          bass: transpose(BASS, 2),
-          drums: DRUMS_MARCH,
-          ostinato: transpose(OSTINATO, 2),
-          lead: transpose(LEAD, 2),
-          pad: transpose(PAD, 2),
+          bass: up(BASS),
+          drums: [...DRUMS_MARCH, ...PERC].sort(byStep),
+          ostinato: up(OSTINATO_16),
+          lead: up(LEAD),
+          harmony: up(HARMONY_FULL),
+          stab: up(STAB),
+          pad: up(PAD),
         },
       };
+    }
   }
 }
 

@@ -116,6 +116,10 @@ export class FakeFilter extends FakeNode {
   gain = new FakeParam(0);
 }
 
+export class FakeDelay extends FakeNode {
+  delayTime = new FakeParam(0);
+}
+
 export class FakeCompressor extends FakeNode {
   threshold = new FakeParam(-24);
   knee = new FakeParam(30);
@@ -157,6 +161,9 @@ export class FakeAudioContext {
   }
   createOscillator(): FakeOscillator {
     return this.track(this.oscillators, new FakeOscillator());
+  }
+  createDelay(_max?: number): FakeDelay {
+    return new FakeDelay();
   }
   createDynamicsCompressor(): FakeCompressor {
     return this.track(this.compressors, new FakeCompressor());
