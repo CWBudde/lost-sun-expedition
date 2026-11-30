@@ -6,3 +6,4 @@ build/
 *.log
 .DS_Store
 .worktrees/
+art/pipeline/gfx.env

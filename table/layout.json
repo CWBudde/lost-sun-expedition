@@ -1,0 +1,899 @@
+{
+  "name": "Lost Sun Expedition",
+  "layoutVersion": 1,
+  "units": "mm; points [x, y], origin bottom-left, +y up-table; angles in degrees CCW from +x",
+  "width": 514,
+  "height": 1067,
+  "elements": [
+    {
+      "id": "el.wall.left",
+      "kind": "wall",
+      "material": "wood",
+      "pts": [[10, 0], [10, 809]],
+      "layer": 0
+    },
+    {
+      "id": "el.arc.outer",
+      "kind": "arc",
+      "center": [258, 809],
+      "radius": 248,
+      "a0": 0,
+      "a1": 180,
+      "material": "steel",
+      "layer": 0
+    },
+    {
+      "id": "el.wall.right",
+      "kind": "wall",
+      "material": "wood",
+      "pts": [[506, 809], [506, 40], [474, 40]],
+      "layer": 0
+    },
+    {
+      "id": "el.wall.shooter",
+      "kind": "wall",
+      "material": "steel",
+      "pts": [[474, 40], [474, 760]],
+      "layer": 0
+    },
+    {
+      "id": "el.wall.orbit.l",
+      "kind": "wall",
+      "material": "steel",
+      "pts": [[44, 610], [44, 809]],
+      "layer": 0
+    },
+    {
+      "id": "el.arc.inner.l",
+      "kind": "arc",
+      "center": [258, 809],
+      "radius": 214,
+      "a0": 105,
+      "a1": 180,
+      "material": "steel",
+      "layer": 0
+    },
+    {
+      "id": "el.wall.orbit.r",
+      "kind": "wall",
+      "material": "steel",
+      "pts": [[438, 610], [438, 880], [446.951, 909.467]],
+      "layer": 0
+    },
+    {
+      "id": "el.arc.inner.r",
+      "kind": "arc",
+      "center": [258, 809],
+      "radius": 214,
+      "a0": 28,
+      "a1": 50,
+      "material": "steel",
+      "layer": 0
+    },
+    {
+      "id": "el.wall.funnel.l",
+      "kind": "wall",
+      "material": "steel",
+      "pts": [[202.613, 1015.708], [262, 960]],
+      "layer": 0
+    },
+    {
+      "id": "el.wall.funnel.r",
+      "kind": "wall",
+      "material": "steel",
+      "pts": [[395.557, 972.934], [398, 960]],
+      "layer": 0
+    },
+    {
+      "id": "el.wall.lane.1",
+      "kind": "wall",
+      "material": "steel",
+      "pts": [[262, 915], [262, 960]],
+      "layer": 0
+    },
+    {
+      "id": "el.wall.lane.2",
+      "kind": "wall",
+      "material": "steel",
+      "pts": [[308, 915], [308, 960]],
+      "layer": 0
+    },
+    {
+      "id": "el.wall.lane.3",
+      "kind": "wall",
+      "material": "steel",
+      "pts": [[353, 915], [353, 960]],
+      "layer": 0
+    },
+    {
+      "id": "el.wall.lane.4",
+      "kind": "wall",
+      "material": "steel",
+      "pts": [[398, 915], [398, 960]],
+      "layer": 0
+    },
+    {
+      "id": "el.wall.divider.l",
+      "kind": "wall",
+      "material": "steel",
+      "pts": [[45, 335], [45, 205], [132, 162]],
+      "layer": 0
+    },
+    {
+      "id": "el.wall.divider.r",
+      "kind": "wall",
+      "material": "steel",
+      "pts": [[439, 335], [439, 205], [352, 162]],
+      "layer": 0
+    },
+    {
+      "id": "el.post.divider.l",
+      "kind": "post",
+      "center": [45, 337],
+      "radius": 4,
+      "material": "rubber",
+      "layer": 0
+    },
+    {
+      "id": "el.post.divider.r",
+      "kind": "post",
+      "center": [439, 337],
+      "radius": 4,
+      "material": "rubber",
+      "layer": 0
+    },
+    {
+      "id": "el.wall.vault",
+      "kind": "wall",
+      "material": "steel",
+      "pts": [[199, 735], [206, 818], [242, 834], [278, 818], [285, 735]],
+      "layer": 0
+    },
+    {
+      "id": "el.arc.map",
+      "kind": "arc",
+      "center": [104, 705],
+      "radius": 26,
+      "a0": 20,
+      "a1": 200,
+      "material": "steel",
+      "layer": 0
+    },
+    {
+      "id": "el.flipper.l",
+      "kind": "flipper",
+      "pivot": [146, 150],
+      "length": 80,
+      "baseRadius": 9,
+      "tipRadius": 5.5,
+      "restDeg": -30,
+      "upDeg": 27,
+      "action": "flipL",
+      "layer": 0
+    },
+    {
+      "id": "el.flipper.r",
+      "kind": "flipper",
+      "pivot": [338, 150],
+      "length": 80,
+      "baseRadius": 9,
+      "tipRadius": 5.5,
+      "restDeg": 210,
+      "upDeg": 153,
+      "action": "flipR",
+      "layer": 0
+    },
+    {
+      "id": "el.sling.l",
+      "kind": "sling",
+      "a": [84, 335],
+      "b": [136, 205],
+      "c": [84, 228],
+      "switch": "sw.sling.l",
+      "layer": 0
+    },
+    {
+      "id": "el.sling.r",
+      "kind": "sling",
+      "a": [400, 335],
+      "b": [348, 205],
+      "c": [400, 228],
+      "switch": "sw.sling.r",
+      "layer": 0
+    },
+    {
+      "id": "el.drain",
+      "kind": "drain",
+      "a": [10, 25],
+      "b": [474, 25],
+      "layer": 0
+    },
+    {
+      "id": "el.plunger",
+      "kind": "plunger",
+      "rest": [490, 58],
+      "radius": 22,
+      "dirDeg": 90,
+      "switch": "sw.shooter",
+      "layer": 0
+    },
+    {
+      "id": "el.gate.shooter",
+      "kind": "gate",
+      "a": [474, 760],
+      "b": [491.044, 893.821],
+      "layer": 0
+    },
+    {
+      "id": "el.gate.loop",
+      "kind": "gate",
+      "a": [322.187, 1048.55],
+      "b": [313.387, 1015.708],
+      "layer": 0
+    },
+    {
+      "id": "el.kickback",
+      "kind": "kickback",
+      "center": [27, 230],
+      "radius": 13,
+      "dirDeg": 90,
+      "speed": 2400,
+      "switch": "sw.outlane.l",
+      "lamp": "lamp.kickback",
+      "layer": 0
+    },
+    {
+      "id": "el.rollover.inlane.l",
+      "kind": "rollover",
+      "center": [65, 270],
+      "radius": 10,
+      "switch": "sw.inlane.l",
+      "lamp": "lamp.inlane.l",
+      "layer": 0
+    },
+    {
+      "id": "el.rollover.inlane.r",
+      "kind": "rollover",
+      "center": [419, 270],
+      "radius": 10,
+      "switch": "sw.inlane.r",
+      "lamp": "lamp.inlane.r",
+      "layer": 0
+    },
+    {
+      "id": "el.rollover.outlane.r",
+      "kind": "rollover",
+      "center": [457, 270],
+      "radius": 10,
+      "switch": "sw.outlane.r",
+      "layer": 0
+    },
+    {
+      "id": "el.rollover.top.1",
+      "kind": "rollover",
+      "center": [285, 935],
+      "radius": 10,
+      "switch": "sw.top.1",
+      "lamp": "lamp.top.1",
+      "layer": 0
+    },
+    {
+      "id": "el.rollover.top.2",
+      "kind": "rollover",
+      "center": [330, 935],
+      "radius": 10,
+      "switch": "sw.top.2",
+      "lamp": "lamp.top.2",
+      "layer": 0
+    },
+    {
+      "id": "el.rollover.top.3",
+      "kind": "rollover",
+      "center": [375, 935],
+      "radius": 10,
+      "switch": "sw.top.3",
+      "lamp": "lamp.top.3",
+      "layer": 0
+    },
+    {
+      "id": "el.rollover.orbit.l",
+      "kind": "rollover",
+      "center": [27, 700],
+      "radius": 12,
+      "switch": "sw.orbit.l",
+      "layer": 0
+    },
+    {
+      "id": "el.rollover.orbit.r",
+      "kind": "rollover",
+      "center": [456, 800],
+      "radius": 12,
+      "switch": "sw.orbit.r",
+      "layer": 0
+    },
+    {
+      "id": "el.spinner",
+      "kind": "spinner",
+      "a": [440, 720],
+      "b": [472, 720],
+      "switch": "sw.spinner",
+      "layer": 0
+    },
+    {
+      "id": "el.bumper.1",
+      "kind": "bumper",
+      "center": [300, 852],
+      "radius": 28,
+      "switch": "sw.bumper.1",
+      "lamp": "lamp.bumper.1",
+      "layer": 0
+    },
+    {
+      "id": "el.bumper.2",
+      "kind": "bumper",
+      "center": [368, 828],
+      "radius": 28,
+      "switch": "sw.bumper.2",
+      "lamp": "lamp.bumper.2",
+      "layer": 0
+    },
+    {
+      "id": "el.bumper.3",
+      "kind": "bumper",
+      "center": [326, 775],
+      "radius": 28,
+      "switch": "sw.bumper.3",
+      "lamp": "lamp.bumper.3",
+      "layer": 0
+    },
+    {
+      "id": "el.standup.d",
+      "kind": "standup",
+      "center": [304, 668],
+      "width": 22,
+      "normalDeg": 250,
+      "switch": "sw.standup.d",
+      "lamp": "lamp.dig.d",
+      "layer": 0
+    },
+    {
+      "id": "el.standup.i",
+      "kind": "standup",
+      "center": [326, 648],
+      "width": 22,
+      "normalDeg": 250,
+      "switch": "sw.standup.i",
+      "lamp": "lamp.dig.i",
+      "layer": 0
+    },
+    {
+      "id": "el.standup.g",
+      "kind": "standup",
+      "center": [348, 628],
+      "width": 22,
+      "normalDeg": 250,
+      "switch": "sw.standup.g",
+      "lamp": "lamp.dig.g",
+      "layer": 0
+    },
+    {
+      "id": "el.drops",
+      "kind": "dropBank",
+      "width": 26,
+      "normalDeg": 270,
+      "targets": [
+        {
+          "id": "el.drop.1",
+          "center": [214, 735],
+          "switch": "sw.drop.1",
+          "lamp": "lamp.drop.1"
+        },
+        {
+          "id": "el.drop.2",
+          "center": [242, 735],
+          "switch": "sw.drop.2",
+          "lamp": "lamp.drop.2"
+        },
+        {
+          "id": "el.drop.3",
+          "center": [270, 735],
+          "switch": "sw.drop.3",
+          "lamp": "lamp.drop.3"
+        }
+      ],
+      "layer": 0
+    },
+    {
+      "id": "el.saucer.vault",
+      "kind": "saucer",
+      "center": [242, 770],
+      "radius": 34,
+      "maxCaptureSpeed": 2500,
+      "ejectDeg": -92,
+      "ejectSpeed": 1500,
+      "switch": "sw.saucer.vault",
+      "lamp": "lamp.vault",
+      "layer": 0
+    },
+    {
+      "id": "el.saucer.map",
+      "kind": "saucer",
+      "center": [104, 705],
+      "radius": 17,
+      "maxCaptureSpeed": 3000,
+      "ejectDeg": -62,
+      "ejectSpeed": 1600,
+      "switch": "sw.saucer.map",
+      "lamp": "lamp.map.ready",
+      "layer": 0
+    },
+    {
+      "id": "el.portal.ramp.in",
+      "kind": "portal",
+      "a": [137, 650],
+      "b": [183, 650],
+      "from": 0,
+      "to": 1,
+      "layer": 0
+    },
+    {
+      "id": "el.portal.ramp.out",
+      "kind": "portal",
+      "a": [183, 650],
+      "b": [137, 650],
+      "from": 1,
+      "to": 0,
+      "layer": 0
+    },
+    {
+      "id": "el.ramp.surface",
+      "kind": "rampSurface",
+      "layer": 1,
+      "halfWidth": 23,
+      "path": [[160, 650], [152, 740], [146, 820], [140, 900], [120, 950], [90, 958], [66, 932]],
+      "heights": [0, 40, 55, 55, 55, 53, 50]
+    },
+    {
+      "id": "el.ramp.wall.outer",
+      "kind": "wall",
+      "layer": 1,
+      "material": "plastic",
+      "pts": [[183, 650], [175, 740], [169, 820], [163, 905], [140, 970], [88, 985], [48, 955], [44, 925]]
+    },
+    {
+      "id": "el.ramp.wall.inner",
+      "kind": "wall",
+      "layer": 1,
+      "material": "plastic",
+      "pts": [[137, 650], [129, 740], [123, 820], [117, 890], [108, 922], [92, 930], [84, 925]]
+    },
+    {
+      "id": "el.rollover.ramp",
+      "kind": "rollover",
+      "layer": 1,
+      "center": [155, 700],
+      "radius": 14,
+      "switch": "sw.ramp.enter"
+    },
+    {
+      "id": "el.rail.ramp",
+      "kind": "wireRail",
+      "layer": 1,
+      "path": [[64, 925], [64, 600], [65, 345]],
+      "heights": [50, 30, 8],
+      "captureRadius": 16,
+      "exitLayer": 0,
+      "switch": "sw.ramp.made"
+    },
+    {
+      "id": "el.insert.1",
+      "kind": "insert",
+      "center": [242, 80],
+      "shape": "circle",
+      "size": [18, 18],
+      "rotDeg": 0,
+      "color": "#ff4030",
+      "lamp": "lamp.shootagain",
+      "label": "SHOOT AGAIN",
+      "layer": 0
+    },
+    {
+      "id": "el.insert.2",
+      "kind": "insert",
+      "center": [27, 290],
+      "shape": "arrow",
+      "size": [22, 30],
+      "rotDeg": 90,
+      "color": "#40e070",
+      "lamp": "lamp.kickback",
+      "layer": 0
+    },
+    {
+      "id": "el.insert.3",
+      "kind": "insert",
+      "center": [65, 235],
+      "shape": "circle",
+      "size": [18, 18],
+      "rotDeg": 0,
+      "color": "#fff4d0",
+      "lamp": "lamp.inlane.l",
+      "layer": 0
+    },
+    {
+      "id": "el.insert.4",
+      "kind": "insert",
+      "center": [419, 235],
+      "shape": "circle",
+      "size": [18, 18],
+      "rotDeg": 0,
+      "color": "#fff4d0",
+      "lamp": "lamp.inlane.r",
+      "layer": 0
+    },
+    {
+      "id": "el.insert.5",
+      "kind": "insert",
+      "center": [202, 215],
+      "shape": "circle",
+      "size": [18, 18],
+      "rotDeg": 0,
+      "color": "#ffb030",
+      "lamp": "lamp.bonusx.2",
+      "label": "2X",
+      "layer": 0
+    },
+    {
+      "id": "el.insert.6",
+      "kind": "insert",
+      "center": [222, 215],
+      "shape": "circle",
+      "size": [18, 18],
+      "rotDeg": 0,
+      "color": "#ffb030",
+      "lamp": "lamp.bonusx.3",
+      "label": "3X",
+      "layer": 0
+    },
+    {
+      "id": "el.insert.7",
+      "kind": "insert",
+      "center": [242, 215],
+      "shape": "circle",
+      "size": [18, 18],
+      "rotDeg": 0,
+      "color": "#ffb030",
+      "lamp": "lamp.bonusx.4",
+      "label": "4X",
+      "layer": 0
+    },
+    {
+      "id": "el.insert.8",
+      "kind": "insert",
+      "center": [262, 215],
+      "shape": "circle",
+      "size": [18, 18],
+      "rotDeg": 0,
+      "color": "#ffb030",
+      "lamp": "lamp.bonusx.5",
+      "label": "5X",
+      "layer": 0
+    },
+    {
+      "id": "el.insert.9",
+      "kind": "insert",
+      "center": [282, 215],
+      "shape": "circle",
+      "size": [18, 18],
+      "rotDeg": 0,
+      "color": "#ffb030",
+      "lamp": "lamp.bonusx.6",
+      "label": "6X",
+      "layer": 0
+    },
+    {
+      "id": "el.insert.10",
+      "kind": "insert",
+      "center": [188, 330],
+      "shape": "star",
+      "size": [24, 24],
+      "rotDeg": 0,
+      "color": "#40e070",
+      "lamp": "lamp.mission.1",
+      "layer": 0
+    },
+    {
+      "id": "el.insert.11",
+      "kind": "insert",
+      "center": [224, 345],
+      "shape": "star",
+      "size": [24, 24],
+      "rotDeg": 0,
+      "color": "#ffb030",
+      "lamp": "lamp.mission.2",
+      "layer": 0
+    },
+    {
+      "id": "el.insert.12",
+      "kind": "insert",
+      "center": [260, 345],
+      "shape": "star",
+      "size": [24, 24],
+      "rotDeg": 0,
+      "color": "#40a0ff",
+      "lamp": "lamp.mission.3",
+      "layer": 0
+    },
+    {
+      "id": "el.insert.13",
+      "kind": "insert",
+      "center": [296, 330],
+      "shape": "star",
+      "size": [24, 24],
+      "rotDeg": 0,
+      "color": "#ff4030",
+      "lamp": "lamp.mission.4",
+      "layer": 0
+    },
+    {
+      "id": "el.insert.14",
+      "kind": "insert",
+      "center": [242, 380],
+      "shape": "star",
+      "size": [24, 24],
+      "rotDeg": 0,
+      "color": "#ffb030",
+      "lamp": "lamp.wizard",
+      "layer": 0
+    },
+    {
+      "id": "el.insert.15",
+      "kind": "insert",
+      "center": [27, 575],
+      "shape": "arrow",
+      "size": [22, 30],
+      "rotDeg": 90,
+      "color": "#40a0ff",
+      "lamp": "lamp.orbit.l",
+      "layer": 0
+    },
+    {
+      "id": "el.insert.16",
+      "kind": "insert",
+      "center": [118, 668],
+      "shape": "arrow",
+      "size": [22, 30],
+      "rotDeg": 125,
+      "color": "#ffb030",
+      "lamp": "lamp.map.ready",
+      "layer": 0
+    },
+    {
+      "id": "el.insert.17",
+      "kind": "insert",
+      "center": [132, 642],
+      "shape": "circle",
+      "size": [18, 18],
+      "rotDeg": 0,
+      "color": "#ff4030",
+      "lamp": "lamp.map.extraball",
+      "layer": 0
+    },
+    {
+      "id": "el.insert.18",
+      "kind": "insert",
+      "center": [164, 600],
+      "shape": "arrow",
+      "size": [22, 30],
+      "rotDeg": 95,
+      "color": "#40e070",
+      "lamp": "lamp.ramp",
+      "layer": 0
+    },
+    {
+      "id": "el.insert.19",
+      "kind": "insert",
+      "center": [168, 568],
+      "shape": "circle",
+      "size": [18, 18],
+      "rotDeg": 0,
+      "color": "#ff4030",
+      "lamp": "lamp.ramp.jackpot",
+      "layer": 0
+    },
+    {
+      "id": "el.insert.20",
+      "kind": "insert",
+      "center": [214, 705],
+      "shape": "circle",
+      "size": [18, 18],
+      "rotDeg": 0,
+      "color": "#ff4030",
+      "lamp": "lamp.drop.1",
+      "layer": 0
+    },
+    {
+      "id": "el.insert.21",
+      "kind": "insert",
+      "center": [242, 705],
+      "shape": "circle",
+      "size": [18, 18],
+      "rotDeg": 0,
+      "color": "#ff4030",
+      "lamp": "lamp.drop.2",
+      "layer": 0
+    },
+    {
+      "id": "el.insert.22",
+      "kind": "insert",
+      "center": [270, 705],
+      "shape": "circle",
+      "size": [18, 18],
+      "rotDeg": 0,
+      "color": "#ff4030",
+      "lamp": "lamp.drop.3",
+      "layer": 0
+    },
+    {
+      "id": "el.insert.23",
+      "kind": "insert",
+      "center": [222, 665],
+      "shape": "circle",
+      "size": [18, 18],
+      "rotDeg": 0,
+      "color": "#ffb030",
+      "lamp": "lamp.lock.1",
+      "layer": 0
+    },
+    {
+      "id": "el.insert.24",
+      "kind": "insert",
+      "center": [242, 665],
+      "shape": "circle",
+      "size": [18, 18],
+      "rotDeg": 0,
+      "color": "#ffb030",
+      "lamp": "lamp.lock.2",
+      "layer": 0
+    },
+    {
+      "id": "el.insert.25",
+      "kind": "insert",
+      "center": [262, 665],
+      "shape": "circle",
+      "size": [18, 18],
+      "rotDeg": 0,
+      "color": "#ffb030",
+      "lamp": "lamp.lock.3",
+      "layer": 0
+    },
+    {
+      "id": "el.insert.26",
+      "kind": "insert",
+      "center": [242, 632],
+      "shape": "arrow",
+      "size": [22, 30],
+      "rotDeg": 90,
+      "color": "#ffb030",
+      "lamp": "lamp.vault",
+      "layer": 0
+    },
+    {
+      "id": "el.insert.27",
+      "kind": "insert",
+      "center": [292, 648],
+      "shape": "circle",
+      "size": [18, 18],
+      "rotDeg": 0,
+      "color": "#fff4d0",
+      "lamp": "lamp.dig.d",
+      "label": "D",
+      "layer": 0
+    },
+    {
+      "id": "el.insert.28",
+      "kind": "insert",
+      "center": [314, 628],
+      "shape": "circle",
+      "size": [18, 18],
+      "rotDeg": 0,
+      "color": "#fff4d0",
+      "lamp": "lamp.dig.i",
+      "label": "I",
+      "layer": 0
+    },
+    {
+      "id": "el.insert.29",
+      "kind": "insert",
+      "center": [336, 608],
+      "shape": "circle",
+      "size": [18, 18],
+      "rotDeg": 0,
+      "color": "#fff4d0",
+      "lamp": "lamp.dig.g",
+      "label": "G",
+      "layer": 0
+    },
+    {
+      "id": "el.insert.30",
+      "kind": "insert",
+      "center": [456, 575],
+      "shape": "arrow",
+      "size": [22, 30],
+      "rotDeg": 90,
+      "color": "#40a0ff",
+      "lamp": "lamp.orbit.r",
+      "layer": 0
+    },
+    {
+      "id": "el.insert.31",
+      "kind": "insert",
+      "center": [456, 640],
+      "shape": "circle",
+      "size": [18, 18],
+      "rotDeg": 0,
+      "color": "#fff4d0",
+      "lamp": "lamp.spinner",
+      "layer": 0
+    },
+    {
+      "id": "el.insert.32",
+      "kind": "insert",
+      "center": [285, 895],
+      "shape": "circle",
+      "size": [18, 18],
+      "rotDeg": 0,
+      "color": "#ffb030",
+      "lamp": "lamp.top.1",
+      "label": "S",
+      "layer": 0
+    },
+    {
+      "id": "el.insert.33",
+      "kind": "insert",
+      "center": [330, 895],
+      "shape": "circle",
+      "size": [18, 18],
+      "rotDeg": 0,
+      "color": "#ffb030",
+      "lamp": "lamp.top.2",
+      "label": "U",
+      "layer": 0
+    },
+    {
+      "id": "el.insert.34",
+      "kind": "insert",
+      "center": [375, 895],
+      "shape": "circle",
+      "size": [18, 18],
+      "rotDeg": 0,
+      "color": "#ffb030",
+      "lamp": "lamp.top.3",
+      "label": "N",
+      "layer": 0
+    },
+    {
+      "id": "el.flasher.vault",
+      "kind": "flasher",
+      "center": [242, 840],
+      "lamp": "flash.vault",
+      "color": "#ffb030",
+      "layer": 0
+    },
+    {
+      "id": "el.flasher.ramp",
+      "kind": "flasher",
+      "center": [150, 860],
+      "lamp": "flash.ramp",
+      "color": "#40e070",
+      "layer": 0
+    },
+    {
+      "id": "el.flasher.bumpers",
+      "kind": "flasher",
+      "center": [410, 880],
+      "lamp": "flash.bumpers",
+      "color": "#ff4030",
+      "layer": 0
+    }
+  ]
+}
