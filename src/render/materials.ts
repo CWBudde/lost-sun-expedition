@@ -41,10 +41,22 @@ export interface Materials {
   cabinet: MeshStandardMaterial;
   apron: MeshStandardMaterial;
   backglass: MeshStandardMaterial;
+  /** Decals: hidden (`visible = false`) until their art has loaded, so missing files leave plain wood. */
+  logo: MeshBasicMaterial;
+  cabinetSide: MeshStandardMaterial;
+  cabinetFront: MeshStandardMaterial;
+  apronArt: MeshStandardMaterial;
   hole: MeshBasicMaterial;
   blob: MeshBasicMaterial;
   glow: DataTexture;
+  /**
+   * Calls `onLoad` with the bumper cap art once it has loaded (right away if it already has).
+   * Never calls back without a texture provider or when the file is missing.
+   */
+  bumperCap(onLoad: (t: Texture) => void): void;
   all(): Array<MeshStandardMaterial | MeshBasicMaterial>;
+  /** Every texture owned by the materials, including art that no material in `all()` references. */
+  textures(): Texture[];
 }
 
 /** Radial falloff as an RGBA texture; built from data so it works without a DOM. */
@@ -72,6 +84,15 @@ function std(color: number, roughness: number, metalness: number): MeshStandardM
   return new MeshStandardMaterial({ color, roughness, metalness });
 }
 
+function decal(roughness: number): MeshStandardMaterial {
+  const mat = new MeshStandardMaterial({ color: 0xffffff, roughness, metalness: 0 });
+  mat.visible = false;
+  return mat;
+}
+
+/** Brightness of the backlit backglass: a visible glow that stays below the bloom threshold. */
+const BACKGLASS_GLOW = 0.55;
+
 export function createMaterials(
   table: { name: string; width: number; height: number },
   tex: TextureProvider | null,
@@ -89,6 +110,8 @@ export function createMaterials(
   rampPlastic.color.set(0x9fd8ff);
   rampPlastic.opacity = 0.45;
   const glow = radialTexture(64, 2);
+  let capArt: Texture | null = null;
+  const capWaiting: Array<(t: Texture) => void> = [];
   const m: Materials = {
     ball: std(0xffffff, 0.08, 1),
     steel: std(0xc8ccd2, 0.3, 1),
@@ -102,7 +125,8 @@ export function createMaterials(
     rampPlastic,
     playfield: std(0xe8d6aa, 0.42, 0),
     glass: new MeshStandardMaterial({
-      color: 0xffffff,
+      // Black, so the glass adds only its reflections; a lit white layer would grey the art evenly.
+      color: 0x000000,
       roughness: 0.02,
       metalness: 0,
       transparent: true,
@@ -117,6 +141,10 @@ export function createMaterials(
       emissiveIntensity: 0.6,
       roughness: 0.3,
     }),
+    logo: new MeshBasicMaterial({ color: 0xffffff, transparent: true, depthWrite: false, visible: false }),
+    cabinetSide: decal(0.5),
+    cabinetFront: decal(0.5),
+    apronArt: decal(0.45),
     hole: new MeshBasicMaterial({ color: 0x050403, polygonOffset: true, polygonOffsetFactor: -2 }),
     blob: new MeshBasicMaterial({
       color: 0x000000,
@@ -128,6 +156,19 @@ export function createMaterials(
       polygonOffsetFactor: -3,
     }),
     glow,
+    bumperCap(onLoad) {
+      if (capArt) onLoad(capArt);
+      else capWaiting.push(onLoad);
+    },
+    textures() {
+      const out = new Set<Texture>([glow]);
+      if (capArt) out.add(capArt);
+      for (const mat of m.all()) {
+        if (mat.map) out.add(mat.map);
+        if (mat instanceof MeshStandardMaterial && mat.emissiveMap) out.add(mat.emissiveMap);
+      }
+      return [...out];
+    },
     all() {
       return [
         m.ball,
@@ -145,6 +186,10 @@ export function createMaterials(
         m.cabinet,
         m.apron,
         m.backglass,
+        m.logo,
+        m.cabinetSide,
+        m.cabinetFront,
+        m.apronArt,
         m.hole,
         m.blob,
       ];
@@ -158,14 +203,44 @@ export function createMaterials(
     m.cabinet.color.set(0x6a4a34);
     m.playfield.map = tex.playfield(table.name, table.width, table.height);
     m.playfield.color.set(0xffffff);
-    const swap = (mat: MeshStandardMaterial, path: string): void =>
+    tex.load('tex/playfield_albedo.webp', (t) => {
+      const pf = m.playfield;
+      pf.map = t;
+      pf.color.set(0xffffff);
+      // A rougher surface with a weaker environment keeps the room reflection from greying the art.
+      pf.roughness = 0.8;
+      pf.envMapIntensity = 0.2;
+      pf.needsUpdate = true;
+    });
+    tex.load('tex/backglass.webp', (t) => {
+      const bg = m.backglass;
+      bg.map = t;
+      bg.emissiveMap = t;
+      // Mostly self-lit like a lamp-backed translight; the dim diffuse part keeps it from looking flat.
+      bg.color.set(0x404040);
+      bg.emissive.set(0xffffff);
+      bg.emissiveIntensity = BACKGLASS_GLOW;
+      bg.roughness = 0.35;
+      bg.needsUpdate = true;
+    });
+    tex.load('tex/logo.webp', (t) => {
+      m.logo.map = t;
+      m.logo.visible = true;
+      m.logo.needsUpdate = true;
+    });
+    const show = (mat: MeshStandardMaterial, path: string): void =>
       tex.load(path, (t) => {
         mat.map = t;
-        mat.color.set(0xffffff);
+        mat.visible = true;
         mat.needsUpdate = true;
       });
-    swap(m.playfield, 'tex/playfield_albedo.webp');
-    swap(m.backglass, 'tex/backglass.webp');
+    show(m.cabinetSide, 'tex/cabinet_side.webp');
+    show(m.cabinetFront, 'tex/cabinet_front.webp');
+    show(m.apronArt, 'tex/apron.webp');
+    tex.load('tex/bumper_cap.webp', (t) => {
+      capArt = t;
+      for (const cb of capWaiting.splice(0)) cb(t);
+    });
   }
   return m;
 }

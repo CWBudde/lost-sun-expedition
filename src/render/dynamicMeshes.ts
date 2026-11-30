@@ -22,6 +22,30 @@ const DROP_MS = 60;
 const DROP_DEPTH = 30;
 const PLUNGER_STROKE = 40;
 const DIP_MS = 80;
+/** Lamp emissive gain of a flat-coloured bumper cap. */
+const CAP_GLOW_FLAT = 2.2;
+/** Lower gain once the cap shows its art, so a lit lamp brightens the picture without washing it out. */
+const CAP_GLOW_ART = 1.0;
+/** Radius in UV units that the cap rim maps to; the art's disc (with its dark outline) ends at ~0.49. */
+const CAP_ART_R = 0.475;
+/** A point in the red ring of the cap art, so the cap's side and rim match the picture's edge. */
+const CAP_RIM_UV: readonly [number, number] = [0.588, 0.941];
+
+/**
+ * Top face: the art disc seen upright from the player end (image top toward -z, up-table).
+ * Side and bottom: one texel of the rim colour, so they do not show a smeared strip of the picture.
+ */
+function capUV(g: BufferGeometry, radius: number): void {
+  const pos = g.getAttribute('position');
+  const nrm = g.getAttribute('normal');
+  const uv = g.getAttribute('uv');
+  const k = CAP_ART_R / radius;
+  for (let i = 0; i < pos.count; i++) {
+    if (nrm.getY(i) > 0.99) uv.setXY(i, 0.5 + pos.getX(i) * k, 0.5 - pos.getZ(i) * k);
+    else uv.setXY(i, CAP_RIM_UV[0], CAP_RIM_UV[1]);
+  }
+  uv.needsUpdate = true;
+}
 
 /** Tapered capsule outline from the pivot (origin) toward +x, radii r1 at the pivot, r2 at the tip. */
 export function capsuleShape(r1: number, r2: number, len: number): Shape {
@@ -47,6 +71,8 @@ export interface BumperVisual {
   cap: Mesh;
   mat: MeshStandardMaterial;
   dipUntil: number;
+  /** Emissive gain at full lamp level. */
+  glow: number;
 }
 
 interface DropVisual {
@@ -174,12 +200,23 @@ export class DynamicScene {
     g.add(tag(new Mesh(ring, this.m.chrome), 'bumper'));
     const mat = new MeshStandardMaterial({ color: 0xffd25a, emissive: 0xffb02a, roughness: 0.3 });
     const capGeo = new CylinderGeometry(r - 3, r - 1, 10, 32);
+    capUV(capGeo, r - 3);
     capGeo.translate(0, 41, 0);
     const cap = tag(new Mesh(capGeo, mat), 'bumper');
     g.add(cap);
     g.position.set(x, 0, -y);
     this.group.add(g);
-    this.bumpers.push({ lamp, cap, mat, dipUntil: -1 });
+    const visual: BumperVisual = { lamp, cap, mat, dipUntil: -1, glow: CAP_GLOW_FLAT };
+    this.bumpers.push(visual);
+    this.m.bumperCap((t) => {
+      // The art doubles as emissive map so the lamp lights the picture instead of a flat orange.
+      mat.map = t;
+      mat.emissiveMap = t;
+      mat.color.set(0xffffff);
+      mat.emissive.set(0xffffff);
+      visual.glow = CAP_GLOW_ART;
+      mat.needsUpdate = true;
+    });
   }
 
   private addSpinner(id: string, ax: number, ay: number, bx: number, by: number): void {
@@ -272,7 +309,7 @@ export class DynamicScene {
   setBumper(i: number, level: number, nowMs: number): void {
     const b = this.bumpers[i];
     if (!b) return;
-    b.mat.emissiveIntensity = 0.04 + level * 2.2;
+    b.mat.emissiveIntensity = 0.04 + level * b.glow;
     b.cap.position.y = nowMs < b.dipUntil ? -4 : 0;
   }
 

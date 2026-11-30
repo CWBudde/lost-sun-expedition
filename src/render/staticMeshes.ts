@@ -284,8 +284,9 @@ export function buildStatic(def: TableDef, layout: MachineLayout, m: Materials):
   let apronEnd = def.width;
   for (const e of def.elements)
     if (e.kind === 'plunger') apronEnd = Math.min(apronEnd, e.rest[0] - e.radius - 2);
-  buildCabinet(def, m, b, apronEnd);
+  const apronArt = buildCabinet(def, m, b, apronEnd);
   b.flush(table);
+  table.add(apronArt);
 
   const pf = new PlaneGeometry(def.width, def.height);
   pf.rotateX(-Math.PI / 2);

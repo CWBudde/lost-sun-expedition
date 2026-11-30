@@ -151,3 +151,25 @@ export function pathNormal(path: readonly Pt[], i: number): Vector2 {
   const t = new Vector2(b[0] - a[0], b[1] - a[1]).normalize();
   return new Vector2(-t.y, t.x);
 }
+
+/**
+ * Remap 0..1 UVs (as PlaneGeometry has) to the centred crop of an image of aspect `imageAspect`
+ * that fills a face of aspect `faceAspect` without stretching. `cu`/`cv` move the crop centre.
+ */
+export function fitUV(
+  g: BufferGeometry,
+  faceAspect: number,
+  imageAspect: number,
+  cu = 0.5,
+  cv = 0.5,
+): BufferGeometry {
+  const uv = g.getAttribute('uv');
+  // The face is wider than the image: keep the full width and show a horizontal band, else the reverse.
+  const ku = faceAspect >= imageAspect ? 1 : faceAspect / imageAspect;
+  const kv = faceAspect >= imageAspect ? imageAspect / faceAspect : 1;
+  const u0 = Math.min(1 - ku / 2, Math.max(ku / 2, cu));
+  const v0 = Math.min(1 - kv / 2, Math.max(kv / 2, cv));
+  for (let i = 0; i < uv.count; i++) uv.setXY(i, u0 + (uv.getX(i) - 0.5) * ku, v0 + (uv.getY(i) - 0.5) * kv);
+  uv.needsUpdate = true;
+  return g;
+}

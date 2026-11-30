@@ -130,11 +130,8 @@ export function createRenderer(
       built.root.traverse((o) => {
         if (o instanceof Mesh) o.geometry.dispose();
       });
-      for (const m of mats.all()) {
-        m.map?.dispose();
-        m.dispose();
-      }
-      mats.glow.dispose();
+      for (const t of mats.textures()) t.dispose();
+      for (const m of mats.all()) m.dispose();
       setup.dispose();
       canvas.remove();
     },

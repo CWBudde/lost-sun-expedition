@@ -5,6 +5,12 @@ import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import type { Quality } from './index';
 
+/**
+ * Linear luminance above which pixels bloom. Above 1 so brightly lit playfield art (pale parchment
+ * under the key light reaches about 1) does not veil the whole table; lit lamps go well beyond.
+ */
+const BLOOM_THRESHOLD = 1.0;
+
 /** `high`: bloom through an EffectComposer (the bloom pass works at half resolution); `low`: direct. */
 export class PostChain {
   private composer: EffectComposer | null = null;
@@ -24,7 +30,7 @@ export class PostChain {
       this.renderer.getSize(this.size);
       const c = new EffectComposer(this.renderer);
       c.addPass(new RenderPass(this.scene, this.camera));
-      c.addPass(new UnrealBloomPass(this.size.clone(), 0.5, 0.4, 0.85));
+      c.addPass(new UnrealBloomPass(this.size.clone(), 0.5, 0.4, BLOOM_THRESHOLD));
       c.addPass(new OutputPass());
       this.composer = c;
       this.resize();

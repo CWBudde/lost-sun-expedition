@@ -14,6 +14,12 @@ export const GLASS_H = 60;
 export const RAIL_W = 32;
 /** Depth of the backbox front face behind the far end of the playfield. */
 const BACKBOX_GAP = 12;
+/** Width over height of the backglass art (`tex/backglass.webp`, 1536x1024). */
+export const BACKGLASS_ASPECT = 1.5;
+/** Width over height of the title lettering (`tex/logo.webp`, 1024x427). */
+export const LOGO_ASPECT = 1024 / 427;
+/** Fraction of the backglass height, from the top, that the art keeps as plain sky for the title. */
+export const SKY_BAND = 0.22;
 
 export interface Rect3 {
   /** Centre in world coordinates. */
@@ -36,7 +42,10 @@ export interface MachineLayout {
   backboxH: number;
   /** Display rectangle on the backbox front face (128:32, 80% of the backbox width). */
   display: Rect3;
+  /** Backglass picture, BACKGLASS_ASPECT wide, above the display. */
   backglass: Rect3;
+  /** Title lettering, a little in front of the backglass inside its sky band. */
+  logo: Rect3;
 }
 
 export function machineLayout(width: number, height: number, inclineDeg: number): MachineLayout {
@@ -44,15 +53,23 @@ export function machineLayout(width: number, height: number, inclineDeg: number)
   const backY = height * Math.sin(incline);
   const backZ = -height * Math.cos(incline);
   const backboxW = width;
-  const backboxH = 0.45 * width;
   const backboxBottom = backY + GLASS_H;
   const backboxFront = backZ - BACKBOX_GAP;
   const dispW = 0.8 * backboxW;
   const dispH = dispW / 4;
   const margin = 0.04 * width;
   const dispCy = backboxBottom + margin + dispH / 2;
+  // The backbox grows to fit the art at its own aspect instead of squashing it into a fixed height.
+  const glassW = 0.9 * backboxW;
+  const glassH = glassW / BACKGLASS_ASPECT;
   const glassBottom = dispCy + dispH / 2 + 0.03 * width;
-  const glassTop = backboxBottom + backboxH - 0.03 * width;
+  const glassTop = glassBottom + glassH;
+  const backboxH = glassTop + 0.03 * width - backboxBottom;
+  // The art's biplane reaches up to about 19.5 % below the top edge near the centre, so the title
+  // stays above that line; at the full 55-60 % width it would be taller than the whole sky band.
+  const logoH = 0.18 * glassH;
+  const logoW = logoH * LOGO_ASPECT;
+  const logoCy = glassTop - 0.015 * glassH - logoH / 2;
   return {
     width,
     height,
@@ -66,9 +83,10 @@ export function machineLayout(width: number, height: number, inclineDeg: number)
       cx: width / 2,
       cy: (glassBottom + glassTop) / 2,
       cz: backboxFront + 0.5,
-      w: 0.9 * backboxW,
-      h: glassTop - glassBottom,
+      w: glassW,
+      h: glassH,
     },
+    logo: { cx: width / 2, cy: logoCy, cz: backboxFront + 1, w: logoW, h: logoH },
   };
 }
 

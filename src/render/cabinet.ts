@@ -1,12 +1,35 @@
-import { BoxGeometry, type BufferGeometry, Group, type Material, Mesh, PlaneGeometry, Shape } from 'three';
+import {
+  BoxGeometry,
+  BufferGeometry,
+  Float32BufferAttribute,
+  Group,
+  type Material,
+  Mesh,
+  PlaneGeometry,
+  Shape,
+} from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import type { TableDef } from '../table/schema';
-import { boxUV, extrude, mergeable } from './geom';
+import { boxUV, extrude, fitUV, mergeable } from './geom';
 import { GLASS_H, type MachineLayout, RAIL_W } from './layout';
 import type { Materials } from './materials';
 
 /** Wood texture repeat length in mm. */
 export const WOOD_UV = 256;
+/** Aspect (width / height) of the cabinet side and front art, 1536x1024. */
+const CABINET_ART_ASPECT = 1.5;
+/** Aspect of the apron strip art, 1536x440. */
+const APRON_ART_ASPECT = 1536 / 440;
+/** Gap between a decal plane and the face it sits on. */
+const DECAL_GAP = 0.6;
+/** Margin between the side art and the edges of the side panel. */
+const SIDE_INSET = 8;
+/** Bottom of the lower cabinet body, below the player end of the playfield. */
+const BODY_BOTTOM = -420;
+/** Height of the apron box above the playfield. */
+const APRON_H = 5;
+/** Depth of the apron box from the player end. */
+const APRON_D = 60;
 
 /** Collects geometry per material, then merges each bucket into one mesh. */
 export class Batcher {
@@ -44,7 +67,8 @@ export function box(x0: number, x1: number, y0: number, y1: number, h0: number, 
   return g;
 }
 
-export function buildCabinet(def: TableDef, m: Materials, b: Batcher, apronEnd: number): void {
+/** Adds the rails and apron to `b`; returns the apron art decal (playfield-local). */
+export function buildCabinet(def: TableDef, m: Materials, b: Batcher, apronEnd: number): Mesh {
   const W = def.width;
   const H = def.height;
   const top = GLASS_H + 6;
@@ -55,7 +79,59 @@ export function buildCabinet(def: TableDef, m: Materials, b: Batcher, apronEnd: 
   b.add(m.wood, 'cabinet', wood(box(0, W, -RAIL_W, 0, -30, 34)));
   b.add(m.chrome, 'cabinet', box(-RAIL_W, W + RAIL_W, -RAIL_W + 4, -4, 34, 44));
   // Apron: a low panel over the drain area, leaving the shooter lane open.
-  b.add(m.apron, 'cabinet', box(0, apronEnd, 0, 60, 0, 5));
+  b.add(m.apron, 'cabinet', box(0, apronEnd, 0, APRON_D, 0, APRON_H));
+  // The strip is wider than the apron is deep, so only its central band shows.
+  const art = new PlaneGeometry(apronEnd, APRON_D);
+  fitUV(art, apronEnd / APRON_D, APRON_ART_ASPECT);
+  art.rotateX(-Math.PI / 2);
+  art.translate(apronEnd / 2, APRON_H + DECAL_GAP / 2, -APRON_D / 2);
+  const apronArt = new Mesh(art, m.apronArt);
+  apronArt.userData.kinds = ['cabinet'];
+  return apronArt;
+}
+
+/**
+ * Decal on one side face of the lower body, which is a wedge: its top edge rises from `yTopFront`
+ * at z = `zFront` to `yTopBack` at z = `zBack`. The art keeps its aspect at the full height of the
+ * back end and runs toward the player; the sloping top trims the sky at its front edge. The same
+ * UVs on both sides read mirrored on the right, so the biplane flies toward the player on each.
+ */
+function sideDecal(
+  x: number,
+  outward: 1 | -1,
+  zFront: number,
+  zBack: number,
+  yTopFront: number,
+  yTopBack: number,
+): BufferGeometry {
+  const len = zFront - zBack;
+  const yb = BODY_BOTTOM + SIDE_INSET;
+  const h = yTopBack - SIDE_INSET - yb;
+  const w = Math.min(h * CABINET_ART_ASPECT, len - 2 * SIDE_INSET);
+  const z0 = zBack + SIDE_INSET;
+  const z1 = z0 + w;
+  const topAt = (z: number): number => yTopFront + ((yTopBack - yTopFront) * (zFront - z)) / len - SIDE_INSET;
+  const corners: Array<[number, number]> = [
+    [z0, yb],
+    [z1, yb],
+    [z1, topAt(z1)],
+    [z0, topAt(z0)],
+  ];
+  const pos: number[] = [];
+  const uv: number[] = [];
+  const nrm: number[] = [];
+  for (const [z, y] of corners) {
+    pos.push(x, y, z);
+    uv.push((z - z0) / w, (y - yb) / h);
+    nrm.push(outward, 0, 0);
+  }
+  const g = new BufferGeometry();
+  g.setAttribute('position', new Float32BufferAttribute(pos, 3));
+  g.setAttribute('normal', new Float32BufferAttribute(nrm, 3));
+  g.setAttribute('uv', new Float32BufferAttribute(uv, 2));
+  // Counter-clockwise as seen from outside: +z is to the viewer's right on the left side only.
+  g.setIndex(outward < 0 ? [0, 1, 2, 0, 2, 3] : [0, 2, 1, 0, 3, 2]);
+  return g;
 }
 
 export function buildLevel(def: TableDef, layout: MachineLayout, m: Materials): Group {
@@ -65,11 +141,13 @@ export function buildLevel(def: TableDef, layout: MachineLayout, m: Materials): 
   const s = Math.sin(layout.incline);
   const depth = def.height * c + RAIL_W;
   // Side profile of the lower cabinet follows the incline so it meets the rails everywhere.
+  const yTopFront = -RAIL_W * s - 30;
+  const yTopBack = (def.height + RAIL_W) * s - 30;
   const prof = new Shape();
-  prof.moveTo(-RAIL_W, -420);
-  prof.lineTo(depth, -420);
-  prof.lineTo(depth, (def.height + RAIL_W) * s - 30);
-  prof.lineTo(-RAIL_W, -RAIL_W * s - 30);
+  prof.moveTo(-RAIL_W, BODY_BOTTOM);
+  prof.lineTo(depth, BODY_BOTTOM);
+  prof.lineTo(depth, yTopBack);
+  prof.lineTo(-RAIL_W, yTopFront);
   prof.closePath();
   const body = extrude(prof, W + 2 * RAIL_W, 0, 1);
   // extrude() lays the profile flat; undo that and stand it up along z instead.
@@ -80,6 +158,22 @@ export function buildLevel(def: TableDef, layout: MachineLayout, m: Materials): 
   const bodyMesh = new Mesh(body, m.cabinet);
   bodyMesh.userData.kinds = ['cabinet'];
   level.add(bodyMesh);
+
+  // Profile x runs toward the back, so the body spans world z from RAIL_W (front) to -depth.
+  const sides = mergeGeometries([
+    sideDecal(-RAIL_W - DECAL_GAP, -1, RAIL_W, -depth, yTopFront, yTopBack),
+    sideDecal(W + RAIL_W + DECAL_GAP, 1, RAIL_W, -depth, yTopFront, yTopBack),
+  ]);
+  const sideMesh = new Mesh(sides, m.cabinetSide);
+  sideMesh.userData.kinds = ['cabinet'];
+  level.add(sideMesh);
+  const frontW = W + 2 * RAIL_W;
+  const frontH = yTopFront - BODY_BOTTOM;
+  const front = fitUV(new PlaneGeometry(frontW, frontH), frontW / frontH, CABINET_ART_ASPECT);
+  front.translate(W / 2, (yTopFront + BODY_BOTTOM) / 2, RAIL_W + DECAL_GAP);
+  const frontMesh = new Mesh(front, m.cabinetFront);
+  frontMesh.userData.kinds = ['cabinet'];
+  level.add(frontMesh);
 
   const bbDepth = 160;
   const bb = new BoxGeometry(layout.backboxW + 24, layout.backboxH, bbDepth);
@@ -104,5 +198,11 @@ export function buildLevel(def: TableDef, layout: MachineLayout, m: Materials): 
   const bgMesh = new Mesh(glassGeo, m.backglass);
   bgMesh.userData.kinds = ['backbox'];
   level.add(bgMesh);
+  const l = layout.logo;
+  const logoGeo = new PlaneGeometry(l.w, l.h);
+  logoGeo.translate(l.cx, l.cy, l.cz);
+  const logoMesh = new Mesh(logoGeo, m.logo);
+  logoMesh.userData.kinds = ['backbox'];
+  level.add(logoMesh);
   return level;
 }
