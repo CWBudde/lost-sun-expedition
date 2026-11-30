@@ -3,7 +3,7 @@ import type { ActionEvent } from '../core/events';
 import { createOverlay, createTuner, type Overlay } from '../debug';
 import { combineInputs, createGamepadInput, createKeyboardInput, createTouchInput } from '../input';
 import { addHighScore, loadHighScores, type ScoreEntry } from '../persist/highscores';
-import { createRules, DEFAULT_HIGH_SCORES } from '../rules';
+import { ALL_MODES, createRules, DEFAULT_HIGH_SCORES } from '../rules';
 import { createGame, type Game } from '../sim/game';
 import { expedition } from '../table/tables/expedition';
 import { testbench } from '../table/tables/testbench';
@@ -24,7 +24,7 @@ if (!root) throw new Error('missing #app');
 const def = query.get('table') === 'testbench' ? testbench : expedition;
 const seed = Number(query.get('seed') ?? Date.now() % 100000) || 1;
 let scores: ScoreEntry[] = loadHighScores() ?? [...DEFAULT_HIGH_SCORES];
-const game = createGame(def, createRules({ seed, highScores: scores }));
+const game = createGame(def, createRules({ seed, highScores: scores, modes: ALL_MODES }));
 
 // Display: a DOM canvas pinned to the top until the 3D backbox takes it over.
 const dmd = new DmdDirector();

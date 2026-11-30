@@ -2,7 +2,7 @@ import { expect, test } from 'vitest';
 import type { ActionEvent } from '../../src/core/events';
 import { createRng } from '../../src/core/rng';
 import { STEP_HZ } from '../../src/core/units';
-import { createRules } from '../../src/rules';
+import { ALL_MODES, createRules } from '../../src/rules';
 import { createGame } from '../../src/sim/game';
 import { expedition } from '../../src/table/tables/expedition';
 
@@ -15,7 +15,7 @@ const act = (action: ActionEvent['action'], pressed: boolean): ActionEvent => ({
 /** Plays whole games with a crude scripted player and checks that the game always finishes. */
 test('a full game runs from attract to game over on the real table', () => {
   for (const seed of [1, 2, 3]) {
-    const game = createGame(expedition, createRules({ seed }));
+    const game = createGame(expedition, createRules({ seed, modes: ALL_MODES }));
     const rng = createRng(seed);
     expect(game.view().phase).toBe('attract');
     game.step([act('start', true)]);
