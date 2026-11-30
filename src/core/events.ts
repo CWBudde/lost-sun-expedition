@@ -92,7 +92,9 @@ export type GameEffect =
   | { type: 'music'; track: MusicTrack; fadeMs?: number }
   /** Show a scene for `ms` (0 = until replaced). Higher priority interrupts lower. */
   | { type: 'dmd'; scene: DmdSceneId; args?: DmdArgs; priority: number; ms: number }
-  | { type: 'shake'; amount: number };
+  | { type: 'shake'; amount: number }
+  /** A finished high-score entry, to be persisted by the shell. */
+  | { type: 'hiscore'; name: string; score: number };
 
 export type GamePhase = 'attract' | 'ready' | 'play' | 'bonus' | 'hiscore' | 'gameOver';
 
