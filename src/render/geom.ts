@@ -1,0 +1,153 @@
+import {
+  BufferAttribute,
+  type BufferGeometry,
+  CatmullRomCurve3,
+  CurvePath,
+  ExtrudeGeometry,
+  Float32BufferAttribute,
+  LineCurve3,
+  Path,
+  Shape,
+  TubeGeometry,
+  Vector2,
+  Vector3,
+} from 'three';
+import { DEG } from '../core/units';
+import type { Pt } from '../table/schema';
+
+/**
+ * Geometry helpers in the playfield-local frame: table (x, y) at height h above the playfield is
+ * local (x, h, -y). Shapes are authored in table coordinates and extruded upward.
+ */
+
+export function local(x: number, y: number, h: number): Vector3 {
+  return new Vector3(x, h, -y);
+}
+
+/** Extrude a table-plane shape upward from `base` to `base + depth`. */
+export function extrude(shape: Shape, depth: number, base: number, curveSegments = 12): BufferGeometry {
+  const g = new ExtrudeGeometry(shape, { depth, bevelEnabled: false, curveSegments });
+  g.rotateX(-Math.PI / 2);
+  g.translate(0, base, 0);
+  return g;
+}
+
+/** Offset an open or closed polyline sideways by d (positive = left of the direction). */
+export function offsetPolyline(pts: readonly Pt[], d: number, closed: boolean): Vector2[] {
+  const n = pts.length;
+  const out: Vector2[] = [];
+  const dir = (i: number, j: number): Vector2 => {
+    const a = pts[(i + n) % n] ?? [0, 0];
+    const b = pts[(j + n) % n] ?? [0, 0];
+    return new Vector2(b[0] - a[0], b[1] - a[1]).normalize();
+  };
+  for (let i = 0; i < n; i++) {
+    const p = pts[i] ?? [0, 0];
+    const hasPrev = closed || i > 0;
+    const hasNext = closed || i < n - 1;
+    const t0 = hasPrev ? dir(i - 1, i) : dir(i, i + 1);
+    const t1 = hasNext ? dir(i, i + 1) : t0;
+    const nrm = new Vector2(-(t0.y + t1.y), t0.x + t1.x);
+    if (nrm.lengthSq() < 1e-9) nrm.set(-t0.y, t0.x);
+    nrm.normalize();
+    // Miter length, capped so sharp corners do not spike.
+    const cos = Math.max(0.35, nrm.dot(new Vector2(-t0.y, t0.x)));
+    out.push(new Vector2(p[0] + (nrm.x * d) / cos, p[1] + (nrm.y * d) / cos));
+  }
+  return out;
+}
+
+/** Outline of a strip of the given thickness centred on a polyline. */
+export function stripShape(pts: readonly Pt[], thickness: number, closed: boolean): Shape {
+  const left = offsetPolyline(pts, thickness / 2, closed);
+  const right = offsetPolyline(pts, -thickness / 2, closed);
+  if (closed) {
+    const shape = new Shape(left);
+    shape.holes.push(new Path(right));
+    return shape;
+  }
+  return new Shape([...left, ...right.reverse()]);
+}
+
+/** Arc sampled counter-clockwise from a0 to a1 (degrees), about every 4 degrees. */
+export function arcPoints(center: Pt, r: number, a0: number, a1: number): Pt[] {
+  const n = Math.max(2, Math.ceil((a1 - a0) / 4));
+  const out: Pt[] = [];
+  for (let i = 0; i <= n; i++) {
+    const a = (a0 + ((a1 - a0) * i) / n) * DEG;
+    out.push([center[0] + r * Math.cos(a), center[1] + r * Math.sin(a)]);
+  }
+  return out;
+}
+
+export function polygonShape(pts: readonly Pt[]): Shape {
+  return new Shape(pts.map((p) => new Vector2(p[0], p[1])));
+}
+
+/** Box-projected UVs in units of `scale` mm, so tiling textures keep a constant texel size. */
+export function boxUV(g: BufferGeometry, scale = 1): BufferGeometry {
+  const pos = g.getAttribute('position');
+  if (!g.getAttribute('normal')) g.computeVertexNormals();
+  const nrm = g.getAttribute('normal');
+  const uv = new Float32Array(pos.count * 2);
+  for (let i = 0; i < pos.count; i++) {
+    const ax = Math.abs(nrm.getX(i));
+    const ay = Math.abs(nrm.getY(i));
+    const az = Math.abs(nrm.getZ(i));
+    const x = pos.getX(i);
+    const y = pos.getY(i);
+    const z = pos.getZ(i);
+    let u = x;
+    let v = y;
+    if (ay >= ax && ay >= az) v = z;
+    else if (ax >= az) {
+      u = y;
+      v = z;
+    }
+    uv[i * 2] = u / scale;
+    uv[i * 2 + 1] = v / scale;
+  }
+  g.setAttribute('uv', new BufferAttribute(uv, 2));
+  return g;
+}
+
+/** Non-indexed copy with exactly position, normal and uv, so geometries can be merged. */
+export function mergeable(g: BufferGeometry): BufferGeometry {
+  const out = g.index ? g.toNonIndexed() : g;
+  if (!out.getAttribute('normal')) out.computeVertexNormals();
+  if (!out.getAttribute('uv'))
+    out.setAttribute(
+      'uv',
+      new Float32BufferAttribute(new Float32Array(out.getAttribute('position').count * 2), 2),
+    );
+  for (const name of Object.keys(out.attributes))
+    if (name !== 'position' && name !== 'normal' && name !== 'uv') out.deleteAttribute(name);
+  out.clearGroups();
+  return out;
+}
+
+/** Tube swept along a smooth curve through `pts`. */
+export function smoothTube(pts: Vector3[], radius: number, radial = 6): BufferGeometry {
+  const curve = new CatmullRomCurve3(pts, false, 'centripetal');
+  const len = curve.getLength();
+  return new TubeGeometry(curve, Math.max(8, Math.ceil(len / 8)), radius, radial, false);
+}
+
+/** Tube along straight segments through `pts` (wire forms with sharp corners). */
+export function polyTube(pts: Vector3[], radius: number, radial = 6): BufferGeometry {
+  const path = new CurvePath<Vector3>();
+  for (let i = 1; i < pts.length; i++) {
+    const a = pts[i - 1];
+    const b = pts[i];
+    if (a && b) path.add(new LineCurve3(a, b));
+  }
+  return new TubeGeometry(path, (pts.length - 1) * 4, radius, radial, false);
+}
+
+/** Unit left normal of the path at point i, in table coordinates. */
+export function pathNormal(path: readonly Pt[], i: number): Vector2 {
+  const a = path[Math.max(0, i - 1)] ?? [0, 0];
+  const b = path[Math.min(path.length - 1, i + 1)] ?? [0, 0];
+  const t = new Vector2(b[0] - a[0], b[1] - a[1]).normalize();
+  return new Vector2(-t.y, t.x);
+}
