@@ -48,6 +48,21 @@ void audio.preload();
 // Browsers only start audio from a user gesture.
 const unlock = (): void => void audio.unlock();
 window.addEventListener('pointerdown', unlock);
+// With the default of touchstart cancelled below, iOS counts only touchend as the gesture.
+window.addEventListener('touchend', unlock);
+
+// A held flipper is a long press to the browser: iOS answers with the text magnifier, Android with
+// a context menu. CSS alone does not stop the magnifier; cancelling touchstart does. Pointer events
+// still fire, but clicks do not, so real controls are left alone.
+const CONTROLS = 'button, input, select, textarea, a';
+const onControl = (e: Event): boolean => e.target instanceof Element && e.target.closest(CONTROLS) !== null;
+const cancelGesture = (e: Event): void => {
+  if (!onControl(e)) e.preventDefault();
+};
+document.addEventListener('touchstart', cancelGesture, { passive: false });
+for (const type of ['contextmenu', 'selectstart', 'gesturestart', 'dblclick']) {
+  document.addEventListener(type, cancelGesture);
+}
 window.addEventListener('keydown', unlock);
 
 const debug = query.has('debug');
