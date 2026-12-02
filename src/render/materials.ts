@@ -5,6 +5,7 @@ import {
   DataTexture,
   DoubleSide,
   MeshBasicMaterial,
+  MeshPhysicalMaterial,
   MeshStandardMaterial,
   PointsMaterial,
   RepeatWrapping,
@@ -43,16 +44,21 @@ export interface Materials {
   ball: MeshStandardMaterial;
   steel: MeshStandardMaterial;
   chrome: MeshStandardMaterial;
-  wood: MeshStandardMaterial;
+  /** Lacquered: the clear coat is switched on by `setMaterialQuality`. */
+  wood: MeshPhysicalMaterial;
   rubber: MeshStandardMaterial;
   rubberWhite: MeshStandardMaterial;
   blackPlastic: MeshStandardMaterial;
   whitePlastic: MeshStandardMaterial;
   plastic: MeshStandardMaterial;
   rampPlastic: MeshStandardMaterial;
-  playfield: MeshStandardMaterial;
+  /** Clear-coated like a real playfield on high (see `setMaterialQuality`). */
+  playfield: MeshPhysicalMaterial;
+  /** Adds only its reflections (additive, black base), so it never greys the art. */
   glass: MeshStandardMaterial;
-  cabinet: MeshStandardMaterial;
+  cabinet: MeshPhysicalMaterial;
+  /** Brushed steel lockdown bar. */
+  lockdown: MeshStandardMaterial;
   apron: MeshStandardMaterial;
   backglass: MeshStandardMaterial;
   /** Decals: hidden (`visible = false`) until their art has loaded, so missing files leave plain wood. */
@@ -104,6 +110,25 @@ export function radialTexture(size: number, power: number): DataTexture {
 
 function std(color: number, roughness: number, metalness: number): MeshStandardMaterial {
   return new MeshStandardMaterial({ color, roughness, metalness });
+}
+
+function lacquered(color: number, roughness: number): MeshPhysicalMaterial {
+  return new MeshPhysicalMaterial({ color, roughness, metalness: 0, clearcoat: 0, clearcoatRoughness: 0.2 });
+}
+
+/** Name the native bridge looks for: the glass is drawn additively here but is a clear pane there. */
+export const GLASS_NAME = 'playfieldGlass';
+
+/**
+ * Clear coats only on high: a clear coat is a second specular layer per pixel, and three.js compiles it
+ * out of the shader while `clearcoat` is 0.
+ */
+export function setMaterialQuality(m: Materials, high: boolean): void {
+  m.playfield.clearcoat = high ? 0.6 : 0;
+  m.wood.clearcoat = high ? 0.35 : 0;
+  m.cabinet.clearcoat = high ? 0.35 : 0;
+  // With real shadows the blob only adds the dark contact spot under the ball.
+  m.blob.opacity = high ? 0.5 : 0.8;
 }
 
 function decal(roughness: number): MeshStandardMaterial {
@@ -160,24 +185,34 @@ export function createMaterials(
     ball: std(0xffffff, 0.08, 1),
     steel: std(0xc8ccd2, 0.3, 1),
     chrome: std(0xffffff, 0.12, 1),
-    wood: std(0xb07a46, 0.6, 0),
-    rubber: std(0x8a1414, 0.9, 0),
-    rubberWhite: std(0xf0efe8, 0.9, 0),
+    wood: lacquered(0xb07a46, 0.6),
+    // Rubber has a faint sheen; fully matte reads as painted foam.
+    rubber: std(0x7a1212, 0.55, 0),
+    rubberWhite: std(0xf0efe8, 0.6, 0),
     blackPlastic: std(0x141418, 0.4, 0),
     whitePlastic: std(0xdedbd2, 0.35, 0),
     plastic,
     rampPlastic,
-    playfield: std(0xe8d6aa, 0.42, 0),
+    playfield: new MeshPhysicalMaterial({
+      color: 0xe8d6aa,
+      roughness: 0.42,
+      metalness: 0,
+      clearcoat: 0,
+      clearcoatRoughness: 0.08,
+    }),
     glass: new MeshStandardMaterial({
-      // Black, so the glass adds only its reflections; a lit white layer would grey the art evenly.
+      name: GLASS_NAME,
+      // Black and additive: the pane adds only its reflections (strong at grazing angles), never a grey veil.
       color: 0x000000,
-      roughness: 0.02,
+      roughness: 0.03,
       metalness: 0,
       transparent: true,
-      opacity: 0.035,
+      blending: AdditiveBlending,
       depthWrite: false,
+      envMapIntensity: 0.5,
     }),
-    cabinet: std(0x2a1b12, 0.55, 0),
+    cabinet: lacquered(0x2a1b12, 0.55),
+    lockdown: std(0xb4b8be, 0.28, 1),
     apron: std(0x1c2230, 0.45, 0.1),
     backglass: new MeshStandardMaterial({
       color: 0x0d1f4a,
@@ -249,6 +284,7 @@ export function createMaterials(
         m.playfield,
         m.glass,
         m.cabinet,
+        m.lockdown,
         m.apron,
         m.backglass,
         m.logo,
@@ -279,9 +315,10 @@ export function createMaterials(
       const pf = m.playfield;
       pf.map = t;
       pf.color.set(0xffffff);
-      // A rougher surface with a weaker environment keeps the room reflection from greying the art.
+      // The art itself stays matte and the clear coat on top carries the gloss. Both reflect the dim room
+      // (see `reflectRoom`), so the coat shows torches and the overhead light, not a grey sheen.
       pf.roughness = 0.8;
-      pf.envMapIntensity = 0.2;
+      pf.envMapIntensity = 0.6;
       pf.needsUpdate = true;
     });
     tex.load('tex/backglass.webp', (t) => {

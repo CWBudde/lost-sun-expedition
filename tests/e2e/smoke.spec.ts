@@ -28,8 +28,10 @@ const CASES = [
 
 for (const c of CASES) {
   test(`${c.name}: boots, starts a game and plays without console errors`, async ({ page }) => {
-    // SwiftShader draws the lit temple room on the CPU; high quality at 1280x800 needs ~27 s here.
-    test.setTimeout(60_000);
+    // SwiftShader draws everything on the CPU. High quality (temple room, ambient occlusion, shadows redrawn
+    // every frame, 4x MSAA) runs at about one frame per second there, and the game clock moves with the frames.
+    const high = c.url.includes('q=high');
+    test.setTimeout(high ? 120_000 : 60_000);
     const errors: string[] = [];
     page.on('console', (m) => {
       if (m.type() === 'error') errors.push(m.text());
@@ -50,7 +52,7 @@ for (const c of CASES) {
       await page.waitForTimeout(700);
       await page.keyboard.up('Space');
       await page.waitForFunction(() => (window.__pinball?.game.view().score ?? 0) > 0, undefined, {
-        timeout: 20_000,
+        timeout: high ? 75_000 : 20_000,
       });
     }
     await page.screenshot({ path: `build/e2e/${c.name}.png` });

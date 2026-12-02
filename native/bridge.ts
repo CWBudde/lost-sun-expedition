@@ -18,6 +18,7 @@ import {
   Texture as RTexture,
 } from '@threert/scene';
 import * as T from 'three';
+import { GLASS_NAME } from '../src/render/materials';
 
 /** three.js works in mm; ThreeRT in metres. */
 export const MM = 0.001;
@@ -169,13 +170,14 @@ export class Bridge {
   private material(m: T.Material): RStandard | null {
     const have = this.materials.get(m);
     if (have) return have.dst;
-    if (m.blending === T.AdditiveBlending) return null;
+    const glass = m.name === GLASS_NAME;
+    if (m.blending === T.AdditiveBlending && !glass) return null;
     let dst: RStandard;
     let emissive = false;
     if (m instanceof T.MeshStandardMaterial) {
       const transparent = m.transparent && m.opacity < 0.999;
-      if (transparent && m.opacity < 0.1) {
-        // The playfield glass: almost invisible in the page; a clear pane here.
+      if (glass) {
+        // The playfield glass: only its reflections are added in the page; a clear pane here.
         if (this.opts.skipGlass) return null;
         dst = new RPhysical({
           name: m.name,

@@ -1,5 +1,4 @@
 import {
-  BoxGeometry,
   type BufferGeometry,
   CircleGeometry,
   CylinderGeometry,
@@ -16,12 +15,15 @@ import type { ElementDef, Pt, TableDef } from '../table/schema';
 import { Batcher, buildCabinet, buildLevel, WOOD_UV } from './cabinet';
 import {
   arcPoints,
+  type Bevel,
   boxUV,
   extrude,
   local,
   pathNormal,
   polygonShape,
   polyTube,
+  roundedBox,
+  roundedCylinder,
   smoothTube,
   stripShape,
 } from './geom';
@@ -30,6 +32,12 @@ import type { Materials } from './materials';
 
 /** Height of elements on ramp layers, so raised guides read as ramps. */
 const RAISED_H = 55;
+
+/** Edge rounding. Rubber is rounded nearly to its half width so it reads as a ring, not a slab. */
+const METAL_EDGE: Bevel = { r: 0.8, segments: 2 };
+const WOOD_EDGE: Bevel = { r: 1.5, segments: 2 };
+const PLASTIC_EDGE: Bevel = { r: 0.9, segments: 2 };
+const RUBBER_EDGE: Bevel = { r: 2.3, segments: 3 };
 
 export interface StaticScene {
   /** Children of the inclined playfield group. */
@@ -46,9 +54,23 @@ function cylinder(r: number, h: number, x: number, y: number, base: number, seg 
   return g;
 }
 
+/** Post standing on the playfield with a rounded top edge. */
+function post(
+  r: number,
+  h: number,
+  x: number,
+  y: number,
+  base: number,
+  round = Math.min(2, r * 0.4),
+): BufferGeometry {
+  const g = roundedCylinder(r, h, round);
+  g.translate(x, base, -y);
+  return g;
+}
+
 /** Flat torus (ring) around a vertical axis. */
 function ring(r: number, tube: number, x: number, y: number, h: number): BufferGeometry {
-  const g = new TorusGeometry(r, tube, 8, 28);
+  const g = new TorusGeometry(r, tube, 10, 32);
   g.rotateX(Math.PI / 2);
   g.translate(x, h, -y);
   return g;
@@ -82,34 +104,39 @@ function addWall(
   height: number | undefined,
 ): void {
   if (layer >= 1) {
-    b.add(m.rampPlastic, kind, extrude(stripShape(pts, 3, closed), height ?? 25, RAISED_H));
+    b.add(m.rampPlastic, kind, extrude(stripShape(pts, 3, closed), height ?? 25, RAISED_H, 12, PLASTIC_EDGE));
     return;
   }
   switch (material) {
     case 'wood':
-      b.add(m.wood, kind, boxUV(extrude(stripShape(pts, 5, closed), height ?? 25, 0), WOOD_UV));
+      b.add(
+        m.wood,
+        kind,
+        boxUV(extrude(stripShape(pts, 5, closed), height ?? 25, 0, 12, WOOD_EDGE), WOOD_UV),
+      );
       break;
     case 'rubber':
     case 'flipperRubber':
-      b.add(m.rubber, kind, extrude(stripShape(pts, 5, closed), 12, 2));
+      b.add(m.rubber, kind, extrude(stripShape(pts, 5, closed), 12, 2, 12, RUBBER_EDGE));
       break;
     case 'plastic':
-      b.add(m.plastic, kind, extrude(stripShape(pts, 3, closed), height ?? 25, 0));
+      b.add(m.plastic, kind, extrude(stripShape(pts, 3, closed), height ?? 25, 0, 12, PLASTIC_EDGE));
       break;
     default:
-      b.add(m.steel, kind, extrude(stripShape(pts, 3, closed), height ?? 25, 0));
+      b.add(m.steel, kind, extrude(stripShape(pts, 3, closed), height ?? 25, 0, 12, METAL_EDGE));
   }
 }
 
 function addPost(b: Batcher, m: Materials, x: number, y: number, r: number, material: MaterialId): void {
   if (material === 'rubber' || material === 'flipperRubber') {
-    b.add(m.whitePlastic, 'post', cylinder(Math.max(2.5, r - 5), 30, x, y, 0));
-    b.add(m.chrome, 'post', cylinder(2.6, 2, x, y, 30, 10));
+    b.add(m.whitePlastic, 'post', post(Math.max(2.5, r - 5), 30, x, y, 0));
+    // Domed screw head on top of the post.
+    b.add(m.chrome, 'post', post(2.6, 1.8, x, y, 30, 1.8));
     b.add(m.rubber, 'post', ring(r - 2.5, 2.5, x, y, 13));
   } else if (material === 'steel') {
-    b.add(m.steel, 'post', cylinder(r, 28, x, y, 0));
+    b.add(m.steel, 'post', post(r, 28, x, y, 0));
   } else {
-    b.add(m.whitePlastic, 'post', cylinder(r, 28, x, y, 0));
+    b.add(m.whitePlastic, 'post', post(r, 28, x, y, 0));
   }
 }
 
@@ -166,6 +193,9 @@ function addRamp(
     w.deleteAttribute('normal');
     w.computeVertexNormals();
     b.add(m.rampPlastic, 'rampSurface', w);
+    // A rolled lip along the top edge gives the thin wall a visible, rounded thickness.
+    const lip = side.map((v) => v.clone().setY(v.y + 16));
+    if (lip.length >= 2) b.add(m.rampPlastic, 'rampSurface', smoothTube(lip, 1.4, 10));
   }
 }
 
@@ -181,7 +211,7 @@ function addWireRail(b: Batcher, m: Materials, path: readonly Pt[], heights: rea
   }
   path.forEach((p, i) => {
     const h = (heights[i] ?? 0) + lift;
-    if (h > 8 && i % 2 === 0) b.add(m.steel, 'wireRail', cylinder(1.2, h, p[0], p[1], 0, 6));
+    if (h > 8 && i % 2 === 0) b.add(m.steel, 'wireRail', cylinder(1.2, h, p[0], p[1], 0, 10));
   });
 }
 
@@ -199,13 +229,13 @@ function addElement(b: Batcher, m: Materials, e: ElementDef): void {
       break;
     case 'sling': {
       const tri = [e.a, e.b, e.c];
-      b.add(m.plastic, 'sling', extrude(polygonShape(tri), 3, 31));
-      for (const p of tri) b.add(m.whitePlastic, 'sling', cylinder(4, 31, p[0], p[1], 0));
-      b.add(m.rubberWhite, 'sling', extrude(stripShape(tri, 5, true), 12, 3));
+      b.add(m.plastic, 'sling', extrude(polygonShape(tri), 3, 31, 12, PLASTIC_EDGE));
+      for (const p of tri) b.add(m.whitePlastic, 'sling', post(4, 31, p[0], p[1], 0));
+      b.add(m.rubberWhite, 'sling', extrude(stripShape(tri, 5, true), 12, 3, 12, RUBBER_EDGE));
       break;
     }
     case 'plastic':
-      b.add(m.plastic, 'plastic', extrude(polygonShape(e.outline), 2.5, e.z));
+      b.add(m.plastic, 'plastic', extrude(polygonShape(e.outline), 2.5, e.z, 12, PLASTIC_EDGE));
       break;
     case 'rampSurface':
       addRamp(b, m, e.path, e.heights, e.halfWidth);
@@ -220,7 +250,7 @@ function addElement(b: Batcher, m: Materials, e: ElementDef): void {
     case 'rollover': {
       const [x, y] = e.center;
       b.add(m.hole, 'rollover', flatRect(5, 2 * e.radius + 8, x, y, 0.15, 0));
-      const g = new TorusGeometry(e.radius + 2, 0.8, 5, 14, Math.PI);
+      const g = new TorusGeometry(e.radius + 2, 0.8, 8, 24, Math.PI);
       g.rotateY(Math.PI / 2);
       g.scale(1, 0.5, 1);
       g.translate(x, -1, -y);
@@ -248,25 +278,25 @@ function addElement(b: Batcher, m: Materials, e: ElementDef): void {
             local(i1[0], i1[1], top),
           ],
           0.8,
-          5,
+          8,
         ),
       );
-      b.add(m.steel, 'gate', cylinder(2, top, ax, ay, 0, 8));
-      b.add(m.steel, 'gate', cylinder(2, top, bx, by, 0, 8));
+      b.add(m.steel, 'gate', post(2, top, ax, ay, 0));
+      b.add(m.steel, 'gate', post(2, top, bx, by, 0));
       break;
     }
     case 'kickback':
       b.add(m.hole, 'kickback', flatRect(12, 2 * e.radius, e.center[0], e.center[1], 0.15, 90 - e.dirDeg));
-      b.add(m.steel, 'kickback', cylinder(4.5, 7, e.center[0], e.center[1], 0, 12));
+      b.add(m.steel, 'kickback', post(4.5, 7, e.center[0], e.center[1], 0));
       break;
     case 'plunger': {
       const d = e.dirDeg * DEG;
       const tip = BALL_R + 2;
       const cx = e.rest[0] - Math.cos(d) * (tip + 34);
       const cy = e.rest[1] - Math.sin(d) * (tip + 34);
-      const g = new BoxGeometry(10, 16, 22);
+      const g = roundedBox(-5, 5, -11, 11, 0, 16, 2.5);
       g.rotateY(Math.PI / 2 - d);
-      g.translate(cx, 8, -cy);
+      g.translate(cx, 0, -cy);
       b.add(m.steel, 'plunger', g);
       break;
     }

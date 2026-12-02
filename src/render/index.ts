@@ -6,8 +6,8 @@ import type { TableDef } from '../table/schema';
 import { buildTableScene } from './build';
 import { type CameraMode, CameraRig } from './camera';
 import { DmdScreen } from './dmdScreen';
-import { machineLayout } from './layout';
-import { browserTextures, createMaterials } from './materials';
+import { machineLayout, tableToWorld } from './layout';
+import { browserTextures, createMaterials, setMaterialQuality } from './materials';
 import { PostChain } from './post';
 import { buildRoom } from './room';
 import { pixelRatioFor, SceneSetup } from './scene';
@@ -76,7 +76,21 @@ export function createRenderer(
   scene.add(dmd.mesh);
   const room = buildRoom(layout, mats);
   scene.add(room.group);
+  // Seen from where the ball runs: the lower middle of the playfield, a little above it.
+  const eye = tableToWorld(layout, def.width / 2, def.height * 0.35, 80, new Vector3());
+  // Steel guides stay on the neutral studio: vertical faces would mirror the dark walls and turn black.
+  // The clear-coated playfield and wood take the dim room, so their gloss does not veil the art grey.
+  setup.reflectRoom(room.group, eye, [
+    mats.ball,
+    mats.chrome,
+    mats.lockdown,
+    mats.glass,
+    mats.playfield,
+    mats.wood,
+    mats.cabinet,
+  ]);
   built.statics.glass.visible = quality === 'high';
+  setMaterialQuality(mats, quality === 'high');
 
   const rig = new CameraRig(def.width, def.height, def.inclineDeg);
   rig.setMode(opts.camera ?? 'fixed');
@@ -102,7 +116,6 @@ export function createRenderer(
   resize();
   const observer = new ResizeObserver(resize);
   observer.observe(container);
-  renderer.shadowMap.needsUpdate = true;
 
   const api: TableRenderer = {
     domElement: canvas,
@@ -130,6 +143,7 @@ export function createRenderer(
       if (q === quality) return;
       quality = q;
       built.statics.glass.visible = q === 'high';
+      setMaterialQuality(mats, q === 'high');
       setup.setShadows(q === 'high');
       post.setQuality(q);
       resize();
