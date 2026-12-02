@@ -53,3 +53,19 @@ grey shapes, hatching or red corner marks.
 
 Image 1 is the layout guide of this half; take every position from it, do not paint its outlines, grey shapes, hatching or red corner marks. Image 2 is the finished lower half: its top 946 px show the same strip of table as the bottom 946 px of this canvas; match colours, shapes and positions there exactly and continue the river, jungle, plaza, stairway and rope bridge upward; take nothing else from it.
 ```
+
+## v2 PF2 edit (2026-12-02)
+
+`pf2e-01.png` (exec-c9e80c76), native 1024x1536. An edit of v1 that removes the painted rope bridge (the plank arch from the bottom edge at x 235-360 over the U-turn at y 165-330), which lay under the clear plastic ramp and made it look doubled; it is now a plain dark teal gorge with a few rocks. The rest is re-rendered with small drift (PSNR about 31 dB right of x 400 against v1), positions unchanged. The runtime texture still uses only rows 0-680. Attachments: image 1 playfield-upper-v1.png. The prompt was:
+
+```text
+Edit image 1, the upper half of a pinball playfield painting (PORTRAIT 1024x1536, aspect 2:3). Return the same picture at the same size, 1024x1536, with everything identical except one change.
+
+Change: remove the wooden rope bridge. It is the long arch of brown wooden planks with twisted rope edges that starts at the bottom edge at x 235-360, climbs straight up to y 330, turns left over the top at y 165-330 and ends at x 95-130, y 300. Paint over every plank and every rope of it with the jungle gorge that already shows inside the arch (x 120-240, y 250-760): a plain, calm dark teal ravine floor (RGB 16,60,72 shading to 8,34,44 at the edges) with two or three flat grey-teal rocks and thin vine edges. Continue the surrounding jungle leaves only where they already overlap the bridge's outer edge. The gorge must be plain enough that a clear plastic ramp above it reads clearly: no planks, no ropes, no path, no bridge, no lane, no stripes.
+
+Keep unchanged, pixel for pixel where possible: the sandstone brick column on the far left (x 45-115), the orbit channel and its chevron border, the Sun Gate, the sun disc, the stairways, the camp fire clearing, the three carved stone channels, the jungle, the night sky corners and the plunger lane.
+
+Avoid: text, letters, numbers, arrows, round lamps, any new object.
+
+Image 1 is the picture to edit; keep its size, framing, colours and every part except the bridge.
+```

@@ -51,3 +51,19 @@ outlines, grey shapes, hatching or red corner marks.
 
 Image 1 is the layout guide of this half; take every position from it, do not paint its outlines, grey shapes, hatching or red corner marks.
 ```
+
+## v2 PF1 edit (2026-12-02)
+
+`pf1e-01.png` (exec-581a3894), native 1024x1536. An edit of v1 that removes the foot of the painted rope bridge (planks, ropes and the two posts at x 245-395, y 0-320), which lay under the clear plastic ramp and made it look doubled; that area is now a plain dark teal gorge. The rest is re-rendered with small drift (PSNR about 29 dB below y 350 against v1), positions unchanged. Attachments: image 1 playfield-lower-v1.png. The prompt was:
+
+```text
+Edit image 1, the lower half of a pinball playfield painting (PORTRAIT 1024x1536, aspect 2:3). Return the same picture at the same size, 1024x1536, with everything identical except one change.
+
+Change: remove the foot of the wooden rope bridge at the top of the canvas: the brown wooden planks between two twisted ropes at x 245-370, y 0-280, and the two short wooden posts wrapped in rope at its bottom corners (x 245-285 and x 350-395, y 240-320). Paint that area as a plain, calm dark teal ravine floor (RGB 16,60,72 shading to 8,34,44 at its edges) that ends at y 300 in the jungle leaves and riverbank below it, with one or two flat grey-teal rocks. No planks, no ropes, no posts, no path, no bridge, no lane, no stripes.
+
+Keep unchanged, pixel for pixel where possible: the round stone well at the left (x 115-260, y 50-240), the temple stairway and its two sun pillars, the plaza paving, the dig site with pick and shovel, the river, the jungle, the map parchment and everything below y 330.
+
+Avoid: text, letters, numbers, arrows, round lamps, any new object.
+
+Image 1 is the picture to edit; keep its size, framing, colours and every part except the bridge foot.
+```
