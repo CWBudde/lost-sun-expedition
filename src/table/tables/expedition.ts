@@ -357,6 +357,51 @@ const mechanisms: ElementDef[] = [
   },
 ];
 
+/**
+ * Centripetal Catmull-Rom through `pts`, `steps` segments per span: the ramp's U-turn is laid out as a few
+ * control points and becomes a smooth bend for physics, renderer and art alike. The ends stay where they are.
+ */
+function spline(pts: readonly Pt[], steps = 5): Pt[] {
+  const at = (i: number): Pt => pts[Math.max(0, Math.min(pts.length - 1, i))] ?? [0, 0];
+  const out: Pt[] = [at(0)];
+  for (let i = 0; i < pts.length - 1; i++) {
+    const p0 = at(i - 1);
+    const p1 = at(i);
+    const p2 = at(i + 1);
+    const p3 = at(i + 2);
+    const knot = (a: Pt, b: Pt): number => Math.max(Math.hypot(b[0] - a[0], b[1] - a[1]) ** 0.5, 1e-6);
+    const t1 = knot(p0, p1);
+    const t2 = t1 + knot(p1, p2);
+    const t3 = t2 + knot(p2, p3);
+    for (let k = 1; k <= steps; k++) {
+      const t = t1 + ((t2 - t1) * k) / steps;
+      const lerp = (a: Pt, b: Pt, ta: number, tb: number): Pt => {
+        const u = (t - ta) / (tb - ta);
+        return [a[0] + (b[0] - a[0]) * u, a[1] + (b[1] - a[1]) * u];
+      };
+      const a1 = lerp(p0, p1, 0, t1);
+      const a2 = lerp(p1, p2, t1, t2);
+      const a3 = lerp(p2, p3, t2, t3);
+      const b1 = lerp(a1, a2, 0, t2);
+      const b2 = lerp(a2, a3, t1, t3);
+      const c = lerp(b1, b2, t1, t2);
+      out.push([Math.round(c[0] * 10) / 10, Math.round(c[1] * 10) / 10]);
+    }
+  }
+  return out;
+}
+
+/** Heights for a path made by `spline` with the same `steps`: linear between the control heights. */
+function splineHeights(h: readonly number[], steps = 5): number[] {
+  const out = [h[0] ?? 0];
+  for (let i = 0; i < h.length - 1; i++) {
+    const a = h[i] ?? 0;
+    const b = h[i + 1] ?? a;
+    for (let k = 1; k <= steps; k++) out.push(a + ((b - a) * k) / steps);
+  }
+  return out;
+}
+
 // Rope Bridge ramp (layer 1): up the left centre, a left U-turn, then a wire rail down to the left inlane.
 const ramp: ElementDef[] = [
   { id: 'el.portal.ramp.in', kind: 'portal', a: [137, 650], b: [183, 650], from: 0, to: 1 },
@@ -366,7 +411,7 @@ const ramp: ElementDef[] = [
     kind: 'rampSurface',
     layer: 1,
     halfWidth: 23,
-    path: [
+    path: spline([
       [160, 650],
       [152, 740],
       [146, 820],
@@ -374,15 +419,15 @@ const ramp: ElementDef[] = [
       [120, 950],
       [90, 958],
       [66, 932],
-    ],
-    heights: [0, 40, 55, 55, 55, 53, 50],
+    ]),
+    heights: splineHeights([0, 40, 55, 55, 55, 53, 50]),
   },
   {
     id: 'el.ramp.wall.outer',
     kind: 'wall',
     layer: 1,
     material: 'plastic',
-    pts: [
+    pts: spline([
       [183, 650],
       [175, 740],
       [169, 820],
@@ -391,14 +436,14 @@ const ramp: ElementDef[] = [
       [88, 985],
       [48, 955],
       [44, 925],
-    ],
+    ]),
   },
   {
     id: 'el.ramp.wall.inner',
     kind: 'wall',
     layer: 1,
     material: 'plastic',
-    pts: [
+    pts: spline([
       [137, 650],
       [129, 740],
       [123, 820],
@@ -406,7 +451,7 @@ const ramp: ElementDef[] = [
       [108, 922],
       [92, 930],
       [84, 925],
-    ],
+    ]),
   },
   {
     id: 'el.rollover.ramp',
@@ -470,7 +515,7 @@ const inserts: ElementDef[] = [
 
 export const expedition: TableDef = {
   name: 'Lost Sun Expedition',
-  layoutVersion: 1,
+  layoutVersion: 2,
   width: 514,
   height: 1067,
   inclineDeg: 6.5,

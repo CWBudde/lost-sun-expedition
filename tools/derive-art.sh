@@ -17,8 +17,8 @@ webp() { # in out quality [filter]
 
 # Playfield: PF2's repeat of the lower strip is misplaced, so only its top 680 rows are used and
 # joined just above PF1's top edge (overlap 90 px, feather 70 px). Result 1024x2126 = 514x1067 mm.
-"$k/bin/rectcrop" "$m/playfield-upper-v1.png" "$tmp/upper-top.png" 0 0 1024 680 >/dev/null
-"$k/bin/stitch" "$m/playfield-lower-v1.png" "$tmp/upper-top.png" "$tmp/playfield.png" 90 70 >/dev/null
+"$k/bin/rectcrop" "$m/playfield-upper-v2.png" "$tmp/upper-top.png" 0 0 1024 680 >/dev/null
+"$k/bin/stitch" "$m/playfield-lower-v2.png" "$tmp/upper-top.png" "$tmp/playfield.png" 90 70 >/dev/null
 webp "$tmp/playfield.png" "$out/playfield_albedo.webp" 88
 
 webp "$m/backglass-v1.png" "$out/backglass.webp" 88

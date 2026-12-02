@@ -80,6 +80,26 @@
       "layoutVersion": 1,
       "source": "gen-2026-11-30/lg1/lg1-01",
       "installed": "2026-11-30"
+    },
+    {
+      "asset": "playfield-lower",
+      "file": "art/masters/playfield-lower-v2.png",
+      "sha256": "f43d798f5b1b8135b6d7afc95654748c979d82e20922f9bcdc83cb65141236a2",
+      "width": 1024,
+      "height": 1536,
+      "layoutVersion": 2,
+      "source": "gen-2026-12-02/pf1e/pf1e-01",
+      "installed": "2026-12-02"
+    },
+    {
+      "asset": "playfield-upper",
+      "file": "art/masters/playfield-upper-v2.png",
+      "sha256": "ac56cbdfa83fd0bac7f7a025ceddce81a89c787fc9e5d313f70fcae64cb1b6bb",
+      "width": 1024,
+      "height": 1536,
+      "layoutVersion": 2,
+      "source": "gen-2026-12-02/pf2e/pf2e-01",
+      "installed": "2026-12-02"
     }
   ]
 }
