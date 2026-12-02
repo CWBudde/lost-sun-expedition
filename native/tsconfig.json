@@ -1,0 +1,15 @@
+{
+  "extends": "../tsconfig.json",
+  "compilerOptions": {
+    "allowImportingTsExtensions": true,
+    "paths": {
+      "@threert/scene": ["../../ThreeRT/packages/scene/src/index.ts"],
+      "@threert/gameplay": ["../../ThreeRT/packages/gameplay/src/index.ts"]
+    },
+    "noUncheckedIndexedAccess": false,
+    "noImplicitOverride": false,
+    "noFallthroughCasesInSwitch": false,
+    "types": ["node"]
+  },
+  "include": ["game.ts", "bridge.ts"]
+}
