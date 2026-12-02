@@ -22,6 +22,7 @@ import { DMD_H, DMD_W } from '../src/core/types';
 import { DT, STEP_HZ } from '../src/core/units';
 import { buildTableScene } from '../src/render/build';
 import { CameraRig } from '../src/render/camera';
+import type { LampController } from '../src/render/lamps';
 import { machineLayout, tableToWorld } from '../src/render/layout';
 import { createMaterials, type StoneMaps, type TextureProvider } from '../src/render/materials';
 import { buildRoom } from '../src/render/room';
@@ -39,6 +40,8 @@ const MAX_STEPS = 120;
 const SIM_BUDGET_MS = 26;
 /** Key light illuminance: mid-grey at the camera's EV 5.5 needs about 100 lux. */
 const KEY_LUX = 110;
+/** Ball meshes mirrored up front: the wizard mode runs 4 balls, plus headroom for a re-serve during a drain and stills. */
+const MAX_BALLS = 6;
 
 /** A texture the bridge hands to ThreeRT as a file under native/assets (`bun native/bake.ts`). */
 function file(uri: string, repeat = true): ThreeTexture {
@@ -78,6 +81,7 @@ let dmd: DmdDirector;
 let rig: CameraRig;
 let bridge: Bridge;
 let lampsUpdate: (nowMs: number) => void;
+let lamps: LampController;
 let dmdTexture: DataTexture;
 let dmdWords: Uint32Array;
 let dmdPrev: Uint8Array;
@@ -135,6 +139,9 @@ function setup() {
     ballNits: 45,
     skipGlass: true,
   });
+  // The bridge mirrors the scene once, so a ball mesh created later would never show: allocate them all up front.
+  built.dyn.ensureBalls(MAX_BALLS);
+  lamps = built.lamps;
   bridge.add(built.root);
   bridge.add(room.group);
   lampsUpdate = (now) => {
@@ -258,6 +265,8 @@ function frame(f: FrameContext<StillState>): void {
   for (const fx of out.effects) {
     if (fx.type === 'dmd') dmd.handle(fx, nowMs);
     else if (fx.type === 'shake') rig.shake(fx.amount, nowMs);
+    // Flashers are not in the lamp map, so the lamp update alone never lights them.
+    else if (fx.type === 'flasher') lamps.flash(fx.id, nowMs + fx.ms, nowMs);
   }
   const t1 = performance.now();
   const buf = dmd.render(game.view(), nowMs);

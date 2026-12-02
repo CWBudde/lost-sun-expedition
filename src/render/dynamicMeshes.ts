@@ -252,7 +252,8 @@ export class DynamicScene {
     this.plunger = { group: g, x: tipX, z: -tipY, dx: Math.cos(d), dz: -Math.sin(d) };
   }
 
-  private ensureBalls(n: number): void {
+  /** Public for hosts that mirror the scene once (the native build): they need every ball mesh before mirroring. */
+  ensureBalls(n: number): void {
     while (this.balls.length < n) {
       const ball = tag(new Mesh(this.ballGeo, this.m.ball), 'ball');
       ball.visible = false;
