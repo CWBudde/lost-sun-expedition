@@ -515,7 +515,7 @@ const inserts: ElementDef[] = [
 
 export const expedition: TableDef = {
   name: 'Lost Sun Expedition',
-  layoutVersion: 1,
+  layoutVersion: 2,
   width: 514,
   height: 1067,
   inclineDeg: 6.5,

@@ -19,7 +19,7 @@ function makesRamp(speed: number, angleDeg: number): boolean {
 describe('Rope Bridge ramp', () => {
   test('a firm shot up the entrance comes round the U-turn onto the wire rail', () => {
     const shots = [2800, 3200, 3600, 4200].flatMap((v) => [93, 95, 97].map((deg) => makesRamp(v, deg)));
-    expect(shots.filter(Boolean).length).toBeGreaterThanOrEqual(11);
+    expect(shots.filter(Boolean).length).toBe(12);
   });
 
   test('a weak shot rolls back out', () => {

@@ -1,6 +1,6 @@
 {
   "name": "Lost Sun Expedition",
-  "layoutVersion": 1,
+  "layoutVersion": 2,
   "units": "mm; points [x, y], origin bottom-left, +y up-table; angles in degrees CCW from +x",
   "width": 514,
   "height": 1067,
