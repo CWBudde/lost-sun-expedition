@@ -1,5 +1,4 @@
 import {
-  BoxGeometry,
   BufferGeometry,
   Float32BufferAttribute,
   Group,
@@ -10,7 +9,7 @@ import {
 } from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import type { TableDef } from '../table/schema';
-import { boxUV, extrude, fitUV, mergeable } from './geom';
+import { boxUV, extrude, fitUV, mergeable, roundedBox } from './geom';
 import { GLASS_H, type MachineLayout, RAIL_W } from './layout';
 import type { Materials } from './materials';
 
@@ -54,17 +53,11 @@ export class Batcher {
       const mesh = new Mesh(merged, mat);
       mesh.userData.kinds = [...b.kinds];
       mesh.castShadow = !mat.transparent;
-      mesh.receiveShadow = false;
+      mesh.receiveShadow = !mat.transparent;
       into.add(mesh);
     }
     this.buckets.clear();
   }
-}
-
-export function box(x0: number, x1: number, y0: number, y1: number, h0: number, h1: number): BufferGeometry {
-  const g = new BoxGeometry(x1 - x0, h1 - h0, y1 - y0);
-  g.translate((x0 + x1) / 2, (h0 + h1) / 2, -(y0 + y1) / 2);
-  return g;
 }
 
 /** Adds the rails and apron to `b`; returns the apron art decal (playfield-local). */
@@ -73,13 +66,15 @@ export function buildCabinet(def: TableDef, m: Materials, b: Batcher, apronEnd: 
   const H = def.height;
   const top = GLASS_H + 6;
   const wood = (g: BufferGeometry): BufferGeometry => boxUV(g, WOOD_UV);
-  b.add(m.wood, 'cabinet', wood(box(-RAIL_W, 0, -RAIL_W, H + RAIL_W, -30, top)));
-  b.add(m.wood, 'cabinet', wood(box(W, W + RAIL_W, -RAIL_W, H + RAIL_W, -30, top)));
-  b.add(m.wood, 'cabinet', wood(box(0, W, H, H + RAIL_W, -30, top)));
-  b.add(m.wood, 'cabinet', wood(box(0, W, -RAIL_W, 0, -30, 34)));
-  b.add(m.chrome, 'cabinet', box(-RAIL_W, W + RAIL_W, -RAIL_W + 4, -4, 34, 44));
+  // Side rails and back rail have softly rounded top edges, like routed and lacquered wood.
+  b.add(m.wood, 'cabinet', wood(roundedBox(-RAIL_W, 0, -RAIL_W, H + RAIL_W, -30, top, 6)));
+  b.add(m.wood, 'cabinet', wood(roundedBox(W, W + RAIL_W, -RAIL_W, H + RAIL_W, -30, top, 6)));
+  b.add(m.wood, 'cabinet', wood(roundedBox(0, W, H, H + RAIL_W, -30, top, 6)));
+  b.add(m.wood, 'cabinet', wood(roundedBox(0, W, -RAIL_W, 0, -30, 34, 4)));
+  // The lockdown bar is a rounded steel bar, not a slab.
+  b.add(m.lockdown, 'cabinet', roundedBox(-RAIL_W, W + RAIL_W, -RAIL_W + 4, -4, 34, 44, 4.5, 5));
   // Apron: a low panel over the drain area, leaving the shooter lane open.
-  b.add(m.apron, 'cabinet', box(0, apronEnd, 0, APRON_D, 0, APRON_H));
+  b.add(m.apron, 'cabinet', roundedBox(0, apronEnd, 0, APRON_D, 0, APRON_H, 1.5, 2));
   // The strip is wider than the apron is deep, so only its central band shows.
   const art = new PlaneGeometry(apronEnd, APRON_D);
   fitUV(art, apronEnd / APRON_D, APRON_ART_ASPECT);
@@ -149,7 +144,7 @@ export function buildLevel(def: TableDef, layout: MachineLayout, m: Materials): 
   prof.lineTo(depth, yTopBack);
   prof.lineTo(-RAIL_W, yTopFront);
   prof.closePath();
-  const body = extrude(prof, W + 2 * RAIL_W, 0, 1);
+  const body = extrude(prof, W + 2 * RAIL_W, 0, 1, { r: 5, segments: 3 });
   // extrude() lays the profile flat; undo that and stand it up along z instead.
   body.rotateX(Math.PI / 2);
   body.rotateY(Math.PI / 2);
@@ -176,11 +171,29 @@ export function buildLevel(def: TableDef, layout: MachineLayout, m: Materials): 
   level.add(frontMesh);
 
   const bbDepth = 160;
-  const bb = new BoxGeometry(layout.backboxW + 24, layout.backboxH, bbDepth);
-  bb.translate(W / 2, layout.backboxBottom + layout.backboxH / 2, layout.backboxFront - bbDepth / 2);
+  const bbW = layout.backboxW + 24;
+  // Table y = -world z, so the box spans y from -front to -front + depth.
+  const bbY0 = -layout.backboxFront;
+  const bb = roundedBox(
+    W / 2 - bbW / 2,
+    W / 2 + bbW / 2,
+    bbY0,
+    bbY0 + bbDepth,
+    layout.backboxBottom,
+    layout.backboxBottom + layout.backboxH,
+    8,
+  );
   boxUV(bb, WOOD_UV);
-  const neck = new BoxGeometry(W + 2 * RAIL_W, layout.backboxBottom + 420, bbDepth);
-  neck.translate(W / 2, (layout.backboxBottom - 420) / 2, layout.backboxFront - bbDepth / 2 - 10);
+  const neckW = W + 2 * RAIL_W;
+  const neck = roundedBox(
+    W / 2 - neckW / 2,
+    W / 2 + neckW / 2,
+    bbY0 + 10,
+    bbY0 + 10 + bbDepth,
+    -420,
+    layout.backboxBottom,
+    6,
+  );
   boxUV(neck, WOOD_UV);
   const bbMesh = new Mesh(mergeGeometries([mergeable(bb), mergeable(neck)]), m.cabinet);
   bbMesh.userData.kinds = ['backbox'];

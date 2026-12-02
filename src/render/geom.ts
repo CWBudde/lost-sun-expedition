@@ -5,6 +5,7 @@ import {
   CurvePath,
   ExtrudeGeometry,
   Float32BufferAttribute,
+  LatheGeometry,
   LineCurve3,
   Path,
   Shape,
@@ -12,6 +13,7 @@ import {
   Vector2,
   Vector3,
 } from 'three';
+import { toCreasedNormals } from 'three/addons/utils/BufferGeometryUtils.js';
 import { DEG } from '../core/units';
 import type { Pt } from '../table/schema';
 
@@ -24,12 +26,92 @@ export function local(x: number, y: number, h: number): Vector3 {
   return new Vector3(x, h, -y);
 }
 
-/** Extrude a table-plane shape upward from `base` to `base + depth`. */
-export function extrude(shape: Shape, depth: number, base: number, curveSegments = 12): BufferGeometry {
-  const g = new ExtrudeGeometry(shape, { depth, bevelEnabled: false, curveSegments });
+/** Rounded edges for `extrude`: radius in mm and the number of steps around each edge. */
+export interface Bevel {
+  r: number;
+  segments: number;
+}
+
+/** Facets of a bevel meet at up to 90/segments degrees; outline corners sharper than this stay hard. */
+const CREASE = 50 * DEG;
+
+/**
+ * Extrude a table-plane shape upward from `base` to `base + depth`. With `bevel`, the top and bottom
+ * edges are rounded inside the same outline and height, so the footprint that physics and art use
+ * stays exact. The radius is clamped to what the depth allows.
+ */
+export function extrude(
+  shape: Shape,
+  depth: number,
+  base: number,
+  curveSegments = 12,
+  bevel?: Bevel,
+): BufferGeometry {
+  const r = bevel ? Math.min(bevel.r, depth * 0.45) : 0;
+  if (!bevel || r <= 0) {
+    const g = new ExtrudeGeometry(shape, { depth, bevelEnabled: false, curveSegments });
+    g.rotateX(-Math.PI / 2);
+    g.translate(0, base, 0);
+    return g;
+  }
+  const g = new ExtrudeGeometry(shape, {
+    depth: depth - 2 * r,
+    bevelEnabled: true,
+    bevelThickness: r,
+    bevelSize: r,
+    bevelOffset: -r,
+    bevelSegments: bevel.segments,
+    curveSegments,
+  });
   g.rotateX(-Math.PI / 2);
-  g.translate(0, base, 0);
-  return g;
+  g.translate(0, base + r, 0);
+  // Smooth across the bevel facets, keep the corners of the outline and the cap edges of flat parts.
+  const out = toCreasedNormals(g, CREASE);
+  if (out !== g) g.dispose();
+  return out;
+}
+
+/**
+ * Upright cylinder from y = 0 to y = h whose top edge is rounded with radius `round` (a dome when
+ * `round` equals `r`). The bottom stays open: these stand on a surface.
+ */
+export function roundedCylinder(
+  r: number,
+  h: number,
+  round: number,
+  // Thin posts need fewer sides to look round at table distance.
+  radial = r < 4 ? 14 : r < 10 ? 20 : 28,
+): BufferGeometry {
+  const k = Math.min(round, r, h);
+  const prof: Vector2[] = [new Vector2(r, 0), new Vector2(r, h - k)];
+  const steps = 3;
+  for (let i = 1; i <= steps; i++) {
+    const a = (i / steps) * (Math.PI / 2);
+    prof.push(new Vector2(r - k + k * Math.cos(a), h - k + k * Math.sin(a)));
+  }
+  prof.push(new Vector2(0, h));
+  return new LatheGeometry(prof, radial);
+}
+
+/** Box in table coordinates (as `box` in cabinet.ts) with rounded top and bottom edges. */
+export function roundedBox(
+  x0: number,
+  x1: number,
+  y0: number,
+  y1: number,
+  h0: number,
+  h1: number,
+  r: number,
+  segments = 3,
+): BufferGeometry {
+  const rect = polygonShape([
+    [x0, y0],
+    [x1, y0],
+    [x1, y1],
+    [x0, y1],
+  ]);
+  const rr = Math.min(r, (x1 - x0) * 0.45, (y1 - y0) * 0.45);
+  return extrude(rect, h1 - h0, h0, 1, { r: rr, segments });
 }
 
 /** Offset an open or closed polyline sideways by d (positive = left of the direction). */
@@ -127,14 +209,14 @@ export function mergeable(g: BufferGeometry): BufferGeometry {
 }
 
 /** Tube swept along a smooth curve through `pts`. */
-export function smoothTube(pts: Vector3[], radius: number, radial = 6): BufferGeometry {
+export function smoothTube(pts: Vector3[], radius: number, radial = 8): BufferGeometry {
   const curve = new CatmullRomCurve3(pts, false, 'centripetal');
   const len = curve.getLength();
   return new TubeGeometry(curve, Math.max(8, Math.ceil(len / 8)), radius, radial, false);
 }
 
 /** Tube along straight segments through `pts` (wire forms with sharp corners). */
-export function polyTube(pts: Vector3[], radius: number, radial = 6): BufferGeometry {
+export function polyTube(pts: Vector3[], radius: number, radial = 8): BufferGeometry {
   const path = new CurvePath<Vector3>();
   for (let i = 1; i < pts.length; i++) {
     const a = pts[i - 1];

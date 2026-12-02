@@ -14,7 +14,7 @@ import type { LampId } from '../core/ids';
 import type { WorldSnapshot } from '../core/types';
 import { DEG } from '../core/units';
 import type { FlipperDef, TableDef } from '../table/schema';
-import { extrude } from './geom';
+import { extrude, roundedCylinder } from './geom';
 import { BALL_R } from './layout';
 import type { Materials } from './materials';
 
@@ -87,8 +87,13 @@ interface SpinnerVisual {
   plate: Group;
 }
 
+/** Opaque moving parts cast and receive real shadows (high quality; ignored while shadows are off). */
 function tag<T extends Mesh>(mesh: T, kind: string): T {
   mesh.userData.kinds = [kind];
+  const mats = Array.isArray(mesh.material) ? mesh.material : [mesh.material];
+  const opaque = mats.every((m) => !m.transparent);
+  mesh.castShadow = opaque;
+  mesh.receiveShadow = opaque;
   return mesh;
 }
 
@@ -106,7 +111,7 @@ export class DynamicScene {
   readonly bumpers: BumperVisual[] = [];
   private readonly balls: Mesh[] = [];
   private readonly blobs: Mesh[] = [];
-  private readonly ballGeo = new SphereGeometry(BALL_R, 32, 20);
+  private readonly ballGeo = new SphereGeometry(BALL_R, 36, 24);
   private readonly blobGeo = new PlaneGeometry(BALL_R * 2.6, BALL_R * 2.6).rotateX(-Math.PI / 2);
   private readonly flippers = new Map<string, FlipperVisual>();
   private readonly drops: DropVisual[] = [];
@@ -174,10 +179,17 @@ export class DynamicScene {
 
   private addFlipper(e: FlipperDef): void {
     const g = new Group();
-    const body = extrude(capsuleShape(e.baseRadius - 2.5, e.tipRadius - 2.5, e.length), 18, 3, 16);
-    const band = extrude(capsuleShape(e.baseRadius, e.tipRadius, e.length), 8, 8, 16);
-    const cap = new CylinderGeometry(3.5, 3.5, 2, 12);
-    cap.translate(0, 22, 0);
+    const body = extrude(capsuleShape(e.baseRadius - 2.5, e.tipRadius - 2.5, e.length), 18, 3, 16, {
+      r: 1.6,
+      segments: 2,
+    });
+    // The rubber ring is rounded to almost its full height, like a real flipper rubber.
+    const band = extrude(capsuleShape(e.baseRadius, e.tipRadius, e.length), 8, 8, 16, {
+      r: 2.4,
+      segments: 3,
+    });
+    const cap = roundedCylinder(3.5, 2, 1.5, 20);
+    cap.translate(0, 21, 0);
     g.add(tag(new Mesh(body, this.flipperMat), 'flipper'));
     g.add(tag(new Mesh(band, this.m.rubber), 'flipper'));
     g.add(tag(new Mesh(cap, this.m.chrome), 'flipper'));
@@ -189,17 +201,17 @@ export class DynamicScene {
 
   private addBumper(x: number, y: number, r: number, lamp: LampId | undefined): void {
     const g = new Group();
-    const skirt = new CylinderGeometry(r + 3, r + 3, 3, 32);
-    skirt.translate(0, 5.5, 0);
-    const body = new CylinderGeometry(r - 9, r - 7, 36, 24);
+    const skirt = roundedCylinder(r + 3, 3, 1.2, 40);
+    skirt.translate(0, 4, 0);
+    const body = new CylinderGeometry(r - 9, r - 7, 36, 32);
     body.translate(0, 18, 0);
-    const ring = new TorusGeometry(r - 4, 2.2, 8, 32).rotateX(Math.PI / 2);
+    const ring = new TorusGeometry(r - 4, 2.2, 8, 40).rotateX(Math.PI / 2);
     ring.translate(0, 21, 0);
     g.add(tag(new Mesh(skirt, this.m.rubber), 'bumper'));
     g.add(tag(new Mesh(body, this.m.whitePlastic), 'bumper'));
     g.add(tag(new Mesh(ring, this.m.chrome), 'bumper'));
     const mat = new MeshStandardMaterial({ color: 0xffd25a, emissive: 0xffb02a, roughness: 0.3 });
-    const capGeo = new CylinderGeometry(r - 3, r - 1, 10, 32);
+    const capGeo = new CylinderGeometry(r - 3, r - 1, 10, 48);
     capUV(capGeo, r - 3);
     capGeo.translate(0, 41, 0);
     const cap = tag(new Mesh(capGeo, mat), 'bumper');
@@ -224,9 +236,9 @@ export class DynamicScene {
     const g = new Group();
     g.position.set((ax + bx) / 2, 26, -(ay + by) / 2);
     g.rotation.y = Math.atan2(by - ay, bx - ax);
-    g.add(tag(new Mesh(xCylinder(1, -len / 2, len / 2, 6), this.m.steel), 'spinner'));
+    g.add(tag(new Mesh(xCylinder(1, -len / 2, len / 2, 10), this.m.steel), 'spinner'));
     for (const s of [-1, 1]) {
-      const post = new CylinderGeometry(1.6, 1.6, 28, 8);
+      const post = new CylinderGeometry(1.6, 1.6, 28, 12);
       post.translate((s * len) / 2, -12, 0);
       g.add(tag(new Mesh(post, this.m.steel), 'spinner'));
     }
@@ -256,6 +268,8 @@ export class DynamicScene {
   ensureBalls(n: number): void {
     while (this.balls.length < n) {
       const ball = tag(new Mesh(this.ballGeo, this.m.ball), 'ball');
+      // The ball would shadow itself with acne; the blob and the playfield take its shadow instead.
+      ball.receiveShadow = false;
       ball.visible = false;
       const blob = tag(new Mesh(this.blobGeo, this.m.blob), 'ball');
       blob.visible = false;
