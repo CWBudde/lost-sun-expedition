@@ -6,6 +6,7 @@ import {
   CylinderGeometry,
   DynamicDrawUsage,
   Group,
+  InstancedBufferAttribute,
   InstancedMesh,
   Matrix4,
   Mesh,
@@ -17,6 +18,7 @@ import {
   Shape,
   ShapeGeometry,
   SphereGeometry,
+  type Texture,
   Vector3,
 } from 'three';
 import type { GameView, LampSetting } from '../core/events';
@@ -31,6 +33,8 @@ const UNLIT = 0.12;
 const LIT_GAIN = 2.1;
 const MAX_POINT_LIGHTS = 3;
 const SHAPES: readonly InsertShape[] = ['circle', 'arrow', 'rect', 'star'];
+/** Width in mm of the dark ink ring printed around every insert, as on a screened playfield. */
+const RING_MM = 1.6;
 
 /** Brightness 0..1 of a lamp setting at time t (seconds). */
 export function lampLevel(s: LampSetting | undefined, t: number): number {
@@ -78,6 +82,54 @@ function insertShape(shape: InsertShape): BufferGeometry {
   }
   g.rotateX(-Math.PI / 2);
   return g;
+}
+
+/**
+ * Insert plastic: a window in the playfield art, not a sticker on it. Unlit it shows the art underneath darkened
+ * and tinted by the plastic; lit, the lamp colour shines through with the art still faintly printed on top.
+ * The art is looked up by table position, so it lines up with the playfield whatever the insert's shape.
+ * The instance colour keeps its meaning (lamp colour times `UNLIT`..`LIT_GAIN`) for the desktop bridge.
+ */
+function insertMaterial(art: () => Texture | null, width: number, height: number): MeshBasicMaterial {
+  const mat = new MeshBasicMaterial({ color: 0xffffff, polygonOffset: true, polygonOffsetFactor: -4 });
+  mat.onBeforeCompile = (sh) => {
+    sh.uniforms.uArt = {
+      get value() {
+        return art();
+      },
+    };
+    sh.uniforms.uSize = { value: [1 / width, 1 / height] };
+    sh.vertexShader = sh.vertexShader
+      .replace(
+        '#include <common>',
+        '#include <common>\nattribute vec3 aTint;\nvarying vec3 vTint;\nvarying vec2 vArtUv;\nuniform vec2 uSize;',
+      )
+      .replace(
+        '#include <begin_vertex>',
+        `#include <begin_vertex>
+vTint = aTint;
+vec4 tablePos = instanceMatrix * vec4(position, 1.0);
+vArtUv = vec2(tablePos.x, -tablePos.z) * uSize;`,
+      );
+    sh.fragmentShader = sh.fragmentShader
+      .replace(
+        '#include <common>',
+        '#include <common>\nuniform sampler2D uArt;\nvarying vec3 vTint;\nvarying vec2 vArtUv;',
+      )
+      .replace(
+        'vec4 diffuseColor = vec4( diffuse, opacity );',
+        `vec3 artCol = texture2D(uArt, vArtUv).rgb;
+float artLum = dot(artCol, vec3(0.2126, 0.7152, 0.0722));
+float tintSum = max(dot(vTint, vec3(1.0)), 1e-3);
+float lv = clamp((dot(vColor.rgb, vec3(1.0)) / tintSum - ${UNLIT.toFixed(3)}) / ${(LIT_GAIN - UNLIT).toFixed(3)}, 0.0, 1.0);
+vec3 plastic = artCol * mix(vec3(1.0), vTint, 0.85) * 0.42 + vTint * 0.07;
+vec3 lit = vColor.rgb * (0.55 + 0.9 * artLum);
+vec4 diffuseColor = vec4(mix(plastic, lit, lv), opacity);`,
+      )
+      .replace('#include <color_fragment>', '');
+  };
+  mat.customProgramCacheKey = () => 'insert-window';
+  return mat;
 }
 
 interface InsertBatch {
@@ -133,20 +185,33 @@ export class LampController {
     for (const shape of SHAPES) {
       const defs = inserts.filter((e) => e.shape === shape);
       if (defs.length === 0) continue;
-      const mat = new MeshBasicMaterial({ color: 0xffffff, polygonOffset: true, polygonOffsetFactor: -4 });
-      const mesh = new InstancedMesh(insertShape(shape), mat, defs.length);
+      const geo = insertShape(shape);
+      const tints = new Float32Array(defs.length * 3);
+      defs.forEach((e, i) => {
+        this.tmp.set(e.color).toArray(tints, i * 3);
+      });
+      geo.setAttribute('aTint', new InstancedBufferAttribute(tints, 3));
+      const mat = insertMaterial(() => m.playfield.map, def.width, def.height);
+      const mesh = new InstancedMesh(geo, mat, defs.length);
       mesh.userData.kinds = ['insert'];
       mesh.instanceMatrix.setUsage(DynamicDrawUsage);
+      const ring = new InstancedMesh(insertShape(shape), m.insertRing, defs.length);
+      ring.userData.kinds = ['insert'];
       defs.forEach((e, i) => {
         const round = shape === 'circle' || shape === 'star';
-        scl.set(round ? e.size[0] : e.size[1], 1, e.size[0]);
+        const sx = round ? e.size[0] : e.size[1];
+        const sz = e.size[0];
         q.setFromAxisAngle(up, (e.rotDeg ?? 0) * DEG);
-        mtx.compose(pos.set(e.center[0], 0.2, -e.center[1]), q, scl);
+        mtx.compose(pos.set(e.center[0], 0.2, -e.center[1]), q, scl.set(sx, 1, sz));
         mesh.setMatrixAt(i, mtx);
         mesh.setColorAt(i, this.tmp.set(e.color));
+        const rx = (sx + 2 * RING_MM) / sx;
+        const rz = (sz + 2 * RING_MM) / sz;
+        mtx.compose(pos.set(e.center[0], 0.1, -e.center[1]), q, scl.set(sx * rx, 1, sz * rz));
+        ring.setMatrixAt(i, mtx);
       });
       this.batches.push({ mesh, defs, colors: defs.map((e) => new Color(e.color)) });
-      this.group.add(mesh);
+      this.group.add(ring, mesh);
     }
     const glowMat = new MeshBasicMaterial({
       map: m.glow,

@@ -49,6 +49,8 @@ export interface Materials {
   rubber: MeshStandardMaterial;
   rubberWhite: MeshStandardMaterial;
   blackPlastic: MeshStandardMaterial;
+  /** Dark ink ring printed around each insert. */
+  insertRing: MeshStandardMaterial;
   whitePlastic: MeshStandardMaterial;
   plastic: MeshStandardMaterial;
   rampPlastic: MeshStandardMaterial;
@@ -190,6 +192,7 @@ export function createMaterials(
     rubber: std(0x7a1212, 0.55, 0),
     rubberWhite: std(0xf0efe8, 0.6, 0),
     blackPlastic: std(0x141418, 0.4, 0),
+    insertRing: Object.assign(std(0x1c120a, 0.6, 0), { polygonOffset: true, polygonOffsetFactor: -2 }),
     whitePlastic: std(0xdedbd2, 0.35, 0),
     plastic,
     rampPlastic,
@@ -278,6 +281,7 @@ export function createMaterials(
         m.rubber,
         m.rubberWhite,
         m.blackPlastic,
+        m.insertRing,
         m.whitePlastic,
         m.plastic,
         m.rampPlastic,
