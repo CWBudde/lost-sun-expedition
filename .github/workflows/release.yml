@@ -1,0 +1,129 @@
+name: Release
+
+# release-please keeps a release PR open from the Conventional Commits on main (feat:, fix:, ...). Merging it tags a
+# version and creates the GitHub release; the jobs below then build the desktop build (the table on ThreeRT's path
+# tracer, native/README.md) for macOS and Linux and attach the archives to that release.
+# Run by hand (workflow_dispatch), the builds run without a release and leave the archives as workflow artifacts.
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+# The ThreeRT commit the desktop build is made and tested with. Change it together with native/ when ThreeRT moves.
+env:
+  THREERT_REPO: meshy-dev/ThreeRT
+  THREERT_REV: ca6926b84010b851280af8133916a6ce6eaa433a
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  release-please:
+    if: github.event_name == 'push'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      pull-requests: write
+    outputs:
+      release_created: ${{ steps.release.outputs.release_created }}
+      tag_name: ${{ steps.release.outputs.tag_name }}
+    steps:
+      - id: release
+        uses: googleapis/release-please-action@v4
+        with:
+          config-file: release-please-config.json
+          manifest-file: .release-please-manifest.json
+
+  # The game bundle and its assets are the same on every platform: made once.
+  game:
+    needs: release-please
+    # Runs after release-please, or alone when started by hand (release-please is then skipped).
+    if: always() && (needs.release-please.outputs.release_created == 'true' || github.event_name == 'workflow_dispatch')
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: pinball
+      - uses: actions/checkout@v4
+        with:
+          repository: ${{ env.THREERT_REPO }}
+          ref: ${{ env.THREERT_REV }}
+          path: ThreeRT
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: 1.4.2
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      # libvips converts the webp art to png; Chromium draws the procedural canvases (native/bake.ts).
+      - run: sudo apt-get update && sudo apt-get install -y --no-install-recommends libvips-tools
+      - run: bun install --frozen-lockfile
+        working-directory: pinball
+      - run: bunx playwright install --with-deps chromium
+        working-directory: pinball
+      - run: npm ci --ignore-scripts
+        working-directory: ThreeRT
+      - run: bun native/bake.ts
+        working-directory: pinball
+      - run: node ../ThreeRT/tools/bundle-game.ts native/game.ts -o native/out/pinball.js
+        working-directory: pinball
+      - uses: actions/upload-artifact@v4
+        with:
+          name: game
+          path: |
+            pinball/native/out/pinball.js
+            pinball/native/assets
+          if-no-files-found: error
+
+  desktop:
+    needs: [release-please, game]
+    if: always() && needs.game.result == 'success'
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - platform: macos
+            runner: macos-latest
+          - platform: linux
+            runner: ubuntu-24.04
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 45
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: pinball
+      - uses: actions/checkout@v4
+        with:
+          repository: ${{ env.THREERT_REPO }}
+          ref: ${{ env.THREERT_REV }}
+          path: ThreeRT
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: ThreeRT/renderer
+          key: ${{ env.THREERT_REV }}
+      # rustup takes the toolchain from ThreeRT's rust-toolchain.toml.
+      - run: cargo build --release --locked
+        working-directory: ThreeRT/renderer
+      - uses: actions/download-artifact@v4
+        with:
+          name: game
+          path: pinball/native
+      - id: pack
+        run: |
+          version="${{ needs.release-please.outputs.tag_name }}"
+          archive=$(pinball/native/package.sh ${{ matrix.platform }} "$PWD/ThreeRT" "$PWD/dist" "${version:-dev}")
+          echo "archive=$archive" >> "$GITHUB_OUTPUT"
+      - if: needs.release-please.outputs.release_created == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release upload "${{ needs.release-please.outputs.tag_name }}" "${{ steps.pack.outputs.archive }}" --clobber --repo "${{ github.repository }}"
+      - if: needs.release-please.outputs.release_created != 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: desktop-${{ matrix.platform }}
+          path: ${{ steps.pack.outputs.archive }}
