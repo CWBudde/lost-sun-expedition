@@ -25,7 +25,7 @@ const DECAL_GAP = 0.6;
 /** Margin between the side art and the edges of the side panel. */
 const SIDE_INSET = 8;
 /** Bottom of the lower cabinet body, below the player end of the playfield. */
-const BODY_BOTTOM = -420;
+export const BODY_BOTTOM = -420;
 /** Height of the apron box above the playfield. */
 const APRON_H = 5;
 /** Depth of the apron box from the player end. */
