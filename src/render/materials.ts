@@ -1,12 +1,15 @@
 import {
+  AdditiveBlending,
   CanvasTexture,
   Color,
   DataTexture,
   DoubleSide,
   MeshBasicMaterial,
   MeshStandardMaterial,
+  PointsMaterial,
   RepeatWrapping,
   RGBAFormat,
+  SpriteMaterial,
   SRGBColorSpace,
   type Texture,
   TextureLoader,
@@ -19,10 +22,21 @@ import {
 export interface TextureProvider {
   /** Procedural wood grain, repeating. */
   wood(): Texture;
+  /** Temple flagstones, repeating; one repeat is ROOM_FLOOR_UV mm square. */
+  floor(): StoneMaps;
+  /** Coursed sandstone with one frieze row; one repeat is ROOM_WALL_UV mm square, v = 0 at the floor. */
+  wall(): StoneMaps;
   /** Placeholder playfield art; v = 0 at the player end. */
   playfield(tableName: string, width: number, height: number): Texture;
   /** Load an optional art file; calls `onLoad` only when it exists and decodes. */
   load(path: string, onLoad: (t: Texture) => void): void;
+}
+
+/** Albedo plus relief derived from it, so torchlight grazing the stone picks out joints and wear. */
+export interface StoneMaps {
+  map: Texture;
+  normalMap: Texture;
+  roughnessMap: Texture;
 }
 
 export interface Materials {
@@ -48,13 +62,21 @@ export interface Materials {
   apronArt: MeshStandardMaterial;
   hole: MeshBasicMaterial;
   blob: MeshBasicMaterial;
+  /** Room around the machine: dark, vertex-shaded so it falls off into the dark away from the machine. */
+  roomFloor: MeshStandardMaterial;
+  roomWall: MeshStandardMaterial;
+  iron: MeshStandardMaterial;
+  /** Additive fire glow for the braziers; `color` is set per sprite. */
+  flame: SpriteMaterial;
+  /** Sparks rising from the braziers; brightness comes from the per-point colour (additive). */
+  ember: PointsMaterial;
   glow: DataTexture;
   /**
    * Calls `onLoad` with the bumper cap art once it has loaded (right away if it already has).
    * Never calls back without a texture provider or when the file is missing.
    */
   bumperCap(onLoad: (t: Texture) => void): void;
-  all(): Array<MeshStandardMaterial | MeshBasicMaterial>;
+  all(): Array<MeshStandardMaterial | MeshBasicMaterial | SpriteMaterial | PointsMaterial>;
   /** Every texture owned by the materials, including art that no material in `all()` references. */
   textures(): Texture[];
 }
@@ -88,6 +110,28 @@ function decal(roughness: number): MeshStandardMaterial {
   const mat = new MeshStandardMaterial({ color: 0xffffff, roughness, metalness: 0 });
   mat.visible = false;
   return mat;
+}
+
+/** Repeat length of the floor texture in mm. */
+export const ROOM_FLOOR_UV = 1400;
+/** Repeat length of the wall texture in mm; its frieze row sits at 0.55 of it above the floor. */
+export const ROOM_WALL_UV = 1600;
+
+function room(color: number, roughness: number): MeshStandardMaterial {
+  const mat = new MeshStandardMaterial({ color, roughness, metalness: 0, vertexColors: true });
+  // The environment map is a bright studio; at full strength it would lift the whole room evenly.
+  mat.envMapIntensity = 0.15;
+  return mat;
+}
+
+function stoneMaps(mat: MeshStandardMaterial, maps: StoneMaps, color: number, relief: number): void {
+  mat.map = maps.map;
+  mat.normalMap = maps.normalMap;
+  mat.normalScale.set(relief, relief);
+  mat.roughnessMap = maps.roughnessMap;
+  // The roughness map carries the full range; the factor would only scale it.
+  mat.roughness = 1;
+  mat.color.set(color);
 }
 
 /** Brightness of the backlit backglass: a visible glow that stays below the bloom threshold. */
@@ -155,6 +199,25 @@ export function createMaterials(
       polygonOffset: true,
       polygonOffsetFactor: -3,
     }),
+    roomFloor: room(0x4a3826, 0.85),
+    roomWall: room(0x5a4630, 0.9),
+    iron: std(0x2a2622, 0.55, 0.7),
+    flame: new SpriteMaterial({
+      map: glow,
+      color: 0xffffff,
+      blending: AdditiveBlending,
+      transparent: true,
+      depthWrite: false,
+    }),
+    ember: new PointsMaterial({
+      map: glow,
+      size: 22,
+      sizeAttenuation: true,
+      vertexColors: true,
+      blending: AdditiveBlending,
+      transparent: true,
+      depthWrite: false,
+    }),
     glow,
     bumperCap(onLoad) {
       if (capArt) onLoad(capArt);
@@ -165,7 +228,9 @@ export function createMaterials(
       if (capArt) out.add(capArt);
       for (const mat of m.all()) {
         if (mat.map) out.add(mat.map);
-        if (mat instanceof MeshStandardMaterial && mat.emissiveMap) out.add(mat.emissiveMap);
+        if (mat instanceof MeshStandardMaterial) {
+          for (const t of [mat.emissiveMap, mat.normalMap, mat.roughnessMap]) if (t) out.add(t);
+        }
       }
       return [...out];
     },
@@ -192,6 +257,11 @@ export function createMaterials(
         m.apronArt,
         m.hole,
         m.blob,
+        m.roomFloor,
+        m.roomWall,
+        m.iron,
+        m.flame,
+        m.ember,
       ];
     },
   };
@@ -201,6 +271,8 @@ export function createMaterials(
     m.wood.color.set(0xc79a74);
     m.cabinet.map = wood;
     m.cabinet.color.set(0x6a4a34);
+    stoneMaps(m.roomFloor, tex.floor(), 0x5a4a3a, 1.2);
+    stoneMaps(m.roomWall, tex.wall(), 0x5e5040, 1);
     m.playfield.map = tex.playfield(table.name, table.width, table.height);
     m.playfield.color.set(0xffffff);
     tex.load('tex/playfield_albedo.webp', (t) => {
@@ -277,6 +349,140 @@ function woodCanvas(): HTMLCanvasElement {
   return c;
 }
 
+/** Sandstone shade for stone `i`: a few nearby warm tones, some leaning to terracotta. */
+function stoneTone(i: number, light: number): string {
+  const k = 0.82 + hash(i) * 0.3;
+  const warm = hash(i + 0.5) > 0.7 ? 1 : 0;
+  const r = Math.round((196 + warm * 10) * k * light);
+  const g = Math.round((150 - warm * 30) * k * light);
+  const b = Math.round((96 - warm * 25) * k * light);
+  return `rgb(${r},${g},${b})`;
+}
+
+/** Fill a stone with its tone, a lit top-left edge, a shaded bottom-right edge and some speckle. */
+function stone(g: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, i: number): void {
+  const joint = 3;
+  g.fillStyle = stoneTone(i, 1);
+  g.fillRect(x + joint, y + joint, w - 2 * joint, h - 2 * joint);
+  g.fillStyle = 'rgba(255,235,200,0.12)';
+  g.fillRect(x + joint, y + joint, w - 2 * joint, 3);
+  g.fillRect(x + joint, y + joint, 3, h - 2 * joint);
+  g.fillStyle = 'rgba(40,24,10,0.25)';
+  g.fillRect(x + joint, y + h - joint - 4, w - 2 * joint, 4);
+  g.fillRect(x + w - joint - 4, y + joint, 4, h - 2 * joint);
+  for (let k = 0; k < (w * h) / 220; k++) {
+    const sx = x + joint + hash(i * 97 + k) * (w - 2 * joint);
+    const sy = y + joint + hash(i * 89 + k + 0.3) * (h - 2 * joint);
+    g.fillStyle = hash(i + k * 1.7) > 0.5 ? 'rgba(60,36,16,0.18)' : 'rgba(255,230,190,0.1)';
+    g.fillRect(sx, sy, 2, 2);
+  }
+}
+
+/** Rows of stones from canvas row `y0`; each row wraps around the side edges, so the canvas tiles. */
+function stoneRows(
+  g: CanvasRenderingContext2D,
+  size: number,
+  y0: number,
+  rows: readonly number[],
+  seed: number,
+): void {
+  let y = y0;
+  let i = seed;
+  for (const h of rows) {
+    const shift = hash(i * 3.1) * size;
+    let x = 0;
+    while (x < size) {
+      let w = (0.18 + hash(i * 7.3) * 0.22) * size;
+      // The last stone of a row takes up the rest, and never leaves a sliver behind it.
+      if (size - x - w < size * 0.12) w = size - x;
+      const sx = (x + shift) % size;
+      stone(g, sx, y, w, h, i);
+      if (sx + w > size) stone(g, sx - size, y, w, h, i);
+      x += w;
+      i++;
+    }
+    y += h;
+  }
+}
+
+function floorCanvas(): HTMLCanvasElement {
+  const c = document.createElement('canvas');
+  c.width = 512;
+  c.height = 512;
+  const g = c.getContext('2d');
+  if (!g) return c;
+  g.fillStyle = '#2a1c10';
+  g.fillRect(0, 0, c.width, c.height);
+  stoneRows(g, c.width, 0, [150, 110, 140, 112], 11);
+  return c;
+}
+
+/**
+ * Coursed sandstone with one carved frieze row: a band of stepped frets between two
+ * triangle-and-dot borders (Tamar-Ke ornament, see art/style.md).
+ */
+function wallCanvas(): HTMLCanvasElement {
+  const c = document.createElement('canvas');
+  const S = 512;
+  c.width = S;
+  c.height = S;
+  const g = c.getContext('2d');
+  if (!g) return c;
+  g.fillStyle = '#2a1c10';
+  g.fillRect(0, 0, S, S);
+  // Canvas row 0 is the top of a repeat; the frieze centre sits 55 % up from the floor.
+  const bandH = 84;
+  const bandTop = Math.round(S * 0.45 - bandH / 2);
+  const bandBottom = bandTop + bandH;
+  stoneRows(g, S, 0, [bandTop / 2, bandTop / 2], 3);
+  stoneRows(g, S, bandBottom, [(S - bandBottom) / 3, (S - bandBottom) / 3, (S - bandBottom) / 3], 41);
+
+  g.fillStyle = stoneTone(200, 0.8);
+  g.fillRect(0, bandTop, S, bandH);
+  const unit = S / 8;
+  const fretTop = bandTop + 20;
+  const fretH = bandH - 40;
+  // Raised parts are drawn twice: a dark offset copy as the carved shadow, then the lit face.
+  const carve = (draw: (dx: number, dy: number) => void): void => {
+    g.fillStyle = 'rgba(30,18,8,0.55)';
+    draw(2, 2);
+    g.fillStyle = stoneTone(201, 1.05);
+    draw(0, 0);
+  };
+  carve((dx, dy) => {
+    for (let k = 0; k < 8; k++) {
+      const x = k * unit + dx;
+      const y = fretTop + dy;
+      const s = fretH / 4;
+      // One stepped fret: a hook that climbs in steps and turns back over itself.
+      g.fillRect(x + 4, y + fretH - s, unit - 8, s);
+      g.fillRect(x + 4, y, s, fretH);
+      g.fillRect(x + 4, y, unit * 0.6, s);
+      g.fillRect(x + 4 + unit * 0.6 - s, y, s, fretH * 0.62);
+      g.fillRect(x + unit * 0.38, y + fretH * 0.62 - s, unit * 0.6 - unit * 0.38 + 4, s);
+      g.fillRect(x + unit - 4 - s, y + fretH * 0.5, s, fretH * 0.5);
+    }
+  });
+  carve((dx, dy) => {
+    for (const [y0, dir] of [
+      [bandTop + 3, 1],
+      [bandBottom - 3, -1],
+    ] as const) {
+      for (let k = 0; k < 16; k++) {
+        const x = k * (S / 16) + dx;
+        g.beginPath();
+        g.moveTo(x + 2, y0 + dy);
+        g.lineTo(x + S / 16 - 2, y0 + dy);
+        g.lineTo(x + S / 32, y0 + dy + dir * 12);
+        g.closePath();
+        g.fill();
+        g.fillRect(x + S / 32 - 1.5 + S / 32, y0 + dy + dir * 5 - 1.5, 3, 3);
+      }
+    }
+  });
+  return c;
+}
+
 function playfieldCanvas(name: string, width: number, height: number): HTMLCanvasElement {
   const c = document.createElement('canvas');
   const scale = 1024 / width;
@@ -313,11 +519,92 @@ function playfieldCanvas(name: string, width: number, height: number): HTMLCanva
   return c;
 }
 
+/**
+ * Relief for a stone canvas: its luminance doubles as a height field (mortar joints and carved
+ * shadows are dark, lit stone faces bright), so the normal map follows the painted joints and
+ * frieze exactly. Faces get `faceRough` and joints are fully rough, so the worn tops of the stones
+ * catch a soft highlight from the braziers. Neighbours wrap, so the maps tile like the albedo.
+ */
+function reliefCanvases(
+  c: HTMLCanvasElement,
+  faceRough: number,
+): { normal: HTMLCanvasElement; rough: HTMLCanvasElement } {
+  const w = c.width;
+  const h = c.height;
+  const normal = document.createElement('canvas');
+  const rough = document.createElement('canvas');
+  normal.width = rough.width = w;
+  normal.height = rough.height = h;
+  const g = c.getContext('2d');
+  const gn = normal.getContext('2d');
+  const gr = rough.getContext('2d');
+  if (!g || !gn || !gr) return { normal, rough };
+  const src = g.getImageData(0, 0, w, h).data;
+  const lum = new Float32Array(w * h);
+  for (let i = 0; i < w * h; i++) {
+    lum[i] = (0.3 * (src[i * 4] ?? 0) + 0.59 * (src[i * 4 + 1] ?? 0) + 0.11 * (src[i * 4 + 2] ?? 0)) / 255;
+  }
+  // A light blur rounds the stone edges, so they read as worn rather than cut.
+  const height = new Float32Array(w * h);
+  const at = (a: Float32Array, x: number, y: number): number => a[((y + h) % h) * w + ((x + w) % w)] ?? 0;
+  for (let y = 0; y < h; y++)
+    for (let x = 0; x < w; x++) {
+      let sum = 0;
+      for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) sum += at(lum, x + dx, y + dy);
+      height[y * w + x] = Math.min(1, (sum / 9) * 2.2);
+    }
+  const nImg = gn.createImageData(w, h);
+  const rImg = gr.createImageData(w, h);
+  const strength = 3;
+  for (let y = 0; y < h; y++)
+    for (let x = 0; x < w; x++) {
+      const i = y * w + x;
+      const du = (at(height, x + 1, y) - at(height, x - 1, y)) * strength;
+      // Canvas rows run down while v runs up (the texture is flipped on upload).
+      const dv = (at(height, x, y - 1) - at(height, x, y + 1)) * strength;
+      const len = Math.hypot(du, dv, 1);
+      nImg.data[i * 4] = Math.round((-du / len) * 127.5 + 127.5);
+      nImg.data[i * 4 + 1] = Math.round((-dv / len) * 127.5 + 127.5);
+      nImg.data[i * 4 + 2] = Math.round((1 / len) * 127.5 + 127.5);
+      nImg.data[i * 4 + 3] = 255;
+      const hv = height[i] ?? 0;
+      const r = Math.round(255 * (faceRough + (1 - faceRough) * (1 - hv)));
+      rImg.data[i * 4] = r;
+      rImg.data[i * 4 + 1] = r;
+      rImg.data[i * 4 + 2] = r;
+      rImg.data[i * 4 + 3] = 255;
+    }
+  gn.putImageData(nImg, 0, 0);
+  gr.putImageData(rImg, 0, 0);
+  return { normal, rough };
+}
+
+function repeating(t: Texture, anisotropy: number): Texture {
+  t.wrapS = RepeatWrapping;
+  t.wrapT = RepeatWrapping;
+  t.anisotropy = anisotropy;
+  return t;
+}
+
+function stoneTextures(c: HTMLCanvasElement, faceRough: number): StoneMaps {
+  const relief = reliefCanvases(c, faceRough);
+  const map = repeating(new CanvasTexture(c), 8);
+  map.colorSpace = SRGBColorSpace;
+  // Normal and roughness data stay linear (the CanvasTexture default).
+  return {
+    map,
+    normalMap: repeating(new CanvasTexture(relief.normal), 8),
+    roughnessMap: repeating(new CanvasTexture(relief.rough), 4),
+  };
+}
+
 /** Browser texture provider: procedural canvases plus optional art from `assetBase`. */
 export function browserTextures(assetBase: string): TextureProvider {
   let wood: Texture | null = null;
   const loader = new TextureLoader();
   return {
+    floor: () => stoneTextures(floorCanvas(), 0.78),
+    wall: () => stoneTextures(wallCanvas(), 0.85),
     wood() {
       if (!wood) {
         wood = new CanvasTexture(woodCanvas());

@@ -28,6 +28,8 @@ const CASES = [
 
 for (const c of CASES) {
   test(`${c.name}: boots, starts a game and plays without console errors`, async ({ page }) => {
+    // SwiftShader draws the lit temple room on the CPU; high quality at 1280x800 needs ~27 s here.
+    test.setTimeout(60_000);
     const errors: string[] = [];
     page.on('console', (m) => {
       if (m.type() === 'error') errors.push(m.text());

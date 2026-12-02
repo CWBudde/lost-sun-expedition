@@ -14,6 +14,8 @@ function fakeTextures(): { tex: TextureProvider; flush: () => void; paths: strin
   return {
     tex: {
       wood: () => new Texture(),
+      floor: () => ({ map: new Texture(), normalMap: new Texture(), roughnessMap: new Texture() }),
+      wall: () => ({ map: new Texture(), normalMap: new Texture(), roughnessMap: new Texture() }),
       playfield: () => new Texture(),
       load(path, onLoad) {
         paths.push(path);
@@ -78,5 +80,25 @@ describe('art textures', () => {
       checked++;
     });
     expect(checked).toBeGreaterThanOrEqual(5 + built.dyn.bumpers.length);
+  });
+});
+
+describe('room materials', () => {
+  test('build without a texture provider and are owned by the material set', () => {
+    const m = createMaterials(testbench, null);
+    for (const mat of [m.roomFloor, m.roomWall, m.iron, m.flame, m.ember]) expect(m.all()).toContain(mat);
+    expect(m.roomFloor.map).toBeNull();
+    expect(m.roomFloor.vertexColors).toBe(true);
+  });
+
+  test('take the procedural stone textures from the provider', () => {
+    const f = fakeTextures();
+    const m = createMaterials(testbench, f.tex);
+    expect(m.roomFloor.map).not.toBeNull();
+    expect(m.roomWall.map).not.toBeNull();
+    expect(m.textures()).toContain(m.roomWall.map);
+    expect(m.roomFloor.normalMap).not.toBeNull();
+    expect(m.textures()).toContain(m.roomWall.normalMap);
+    expect(m.textures()).toContain(m.roomFloor.roughnessMap);
   });
 });

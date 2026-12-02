@@ -45,7 +45,8 @@ export class SceneSetup {
     // The scene that casts shadows is static, so the shadow map is drawn once.
     r.shadowMap.autoUpdate = false;
     r.info.autoReset = false;
-    this.scene.background = new Color(0x0b0a10);
+    // Near-black warm brown, the dark beyond the temple chamber's torchlight.
+    this.scene.background = new Color(0x0a0705);
 
     const pmrem = new PMREMGenerator(r);
     const room = new RoomEnvironment();

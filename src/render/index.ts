@@ -9,6 +9,7 @@ import { DmdScreen } from './dmdScreen';
 import { machineLayout } from './layout';
 import { browserTextures, createMaterials } from './materials';
 import { PostChain } from './post';
+import { buildRoom } from './room';
 import { pixelRatioFor, SceneSetup } from './scene';
 
 export type Quality = 'high' | 'low';
@@ -73,6 +74,8 @@ export function createRenderer(
   scene.add(built.root);
   const dmd = new DmdScreen(layout.display);
   scene.add(dmd.mesh);
+  const room = buildRoom(layout, mats);
+  scene.add(room.group);
   built.statics.glass.visible = quality === 'high';
 
   const rig = new CameraRig(def.width, def.height, def.inclineDeg);
@@ -110,6 +113,7 @@ export function createRenderer(
       renderer.info.reset();
       built.dyn.update(snap, dt);
       built.lamps.update(view, timeMs);
+      room.update(timeMs);
       dmd.update();
       focus.length = 0;
       for (const b of snap.balls) focus.push({ y: b.y, vy: b.vy, held: b.heldBy !== null });
@@ -151,6 +155,7 @@ export function createRenderer(
       dmd.dispose();
       built.dyn.dispose();
       built.lamps.dispose();
+      room.dispose();
       built.root.traverse((o) => {
         if (o instanceof Mesh) o.geometry.dispose();
       });

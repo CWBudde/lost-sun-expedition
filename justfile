@@ -44,3 +44,22 @@ layout:
 # Derive runtime textures in public/assets/tex from art/masters
 art:
     tools/derive-art.sh
+
+# ThreeRT checkout used by the native desktop build (native/README.md)
+threert := env_var_or_default('THREERT', justfile_directory() / '../ThreeRT')
+
+# Native build: convert the art and bake the procedural textures into native/assets
+native-assets:
+    bun native/bake.ts
+
+# Native build: bundle native/game.ts for the ThreeRT runtime
+native-bundle:
+    node {{threert}}/tools/bundle-game.ts {{justfile_directory()}}/native/game.ts -o {{justfile_directory()}}/native/out/pinball.js
+
+# Play the table on the ThreeRT path tracer in a desktop window
+native *ARGS: native-bundle
+    {{threert}}/renderer/target/release/threert-render play native/out/pinball.js --assets native/assets {{ARGS}}
+
+# Path-traced still of the table into native/out/native-still.png
+native-still: native-bundle
+    {{threert}}/renderer/target/release/threert-render render native/out/pinball.js -o native/out/native-still.png --assets native/assets --state native/still.json
